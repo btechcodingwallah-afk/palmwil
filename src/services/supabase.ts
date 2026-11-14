@@ -114,7 +114,12 @@ export async function dbFetchTherapists(): Promise<Therapist[] | null> {
       documents: row.documents || [],
       currentLocation: row.current_location,
       aadhaarNumber: row.aadhaar_number,
-      panNumber: row.pan_number || row.medical_reg_no
+      panNumber: row.pan_number || row.medical_reg_no,
+      serviceMode: row.service_mode || row.current_location?.serviceMode || 'both',
+      centerName: row.center_name || row.current_location?.centerName,
+      centerAddress: row.center_address || row.current_location?.centerAddress,
+      centerPhone: row.center_phone || row.current_location?.centerPhone,
+      centerLocation: row.center_location || row.current_location?.centerLocation
     }));
   } catch (err) {
     console.warn('Supabase dbFetchTherapists error:', err);
@@ -139,6 +144,16 @@ export async function dbUpdateTherapist(therapistId: string, updates: Partial<Th
     if (updates.upiId !== undefined) row.upi_id = updates.upiId;
     if (updates.bankAccount !== undefined) row.bank_account = updates.bankAccount;
     if (updates.photoUrl !== undefined) row.photo_url = updates.photoUrl;
+    if (updates.serviceMode !== undefined || updates.centerName !== undefined || updates.centerAddress !== undefined) {
+      row.current_location = {
+        ...(updates.currentLocation || {}),
+        serviceMode: updates.serviceMode,
+        centerName: updates.centerName,
+        centerAddress: updates.centerAddress,
+        centerPhone: updates.centerPhone,
+        centerLocation: updates.centerLocation
+      };
+    }
 
     const { error } = await supabase.from('therapists').update(row).eq('id', therapistId);
     return !error;
@@ -216,7 +231,12 @@ export async function dbFetchBookings(): Promise<Booking[] | null> {
         endOtp: row.end_otp || row.service?.endOtp,
         sessionStartedAt: row.session_started_at || row.service?.sessionStartedAt,
         sessionCompletedAt: row.session_completed_at || row.service?.sessionCompletedAt,
-        liveLocation: liveLoc
+        liveLocation: liveLoc,
+        serviceMode: row.service_mode || row.service?.serviceMode || 'at_home',
+        centerName: row.center_name || row.service?.centerName,
+        centerAddress: row.center_address || row.service?.centerAddress,
+        centerPhone: row.center_phone || row.service?.centerPhone,
+        centerLocation: row.center_location || row.service?.centerLocation
       };
     });
   } catch (err) {
@@ -235,7 +255,12 @@ export async function dbInsertBooking(booking: Booking): Promise<boolean> {
       ...(booking.endOtp ? { endOtp: booking.endOtp } : {}),
       ...(booking.sessionStartedAt ? { sessionStartedAt: booking.sessionStartedAt } : {}),
       ...(booking.sessionCompletedAt ? { sessionCompletedAt: booking.sessionCompletedAt } : {}),
-      ...(booking.review ? { review: booking.review } : {})
+      ...(booking.review ? { review: booking.review } : {}),
+      ...(booking.serviceMode ? { serviceMode: booking.serviceMode } : {}),
+      ...(booking.centerName ? { centerName: booking.centerName } : {}),
+      ...(booking.centerAddress ? { centerAddress: booking.centerAddress } : {}),
+      ...(booking.centerPhone ? { centerPhone: booking.centerPhone } : {}),
+      ...(booking.centerLocation ? { centerLocation: booking.centerLocation } : {})
     };
 
     const row: any = {
@@ -465,7 +490,13 @@ export async function dbInsertTherapist(therapist: Therapist): Promise<boolean> 
       upi_id: therapist.upiId,
       certifications: therapist.certifications,
       documents: therapist.documents,
-      current_location: therapist.currentLocation || null,
+      current_location: {
+        ...(therapist.currentLocation || {}),
+        serviceMode: therapist.serviceMode || 'both',
+        centerName: therapist.centerName || '',
+        centerAddress: therapist.centerAddress || '',
+        centerPhone: therapist.centerPhone || ''
+      },
       aadhaar_number: therapist.aadhaarNumber || null
     };
 

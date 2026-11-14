@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { 
   Navigation, CheckCircle2, Phone, MapPin, Clock, 
   Calendar, Shield, Play, CheckCheck, AlertCircle, 
-  KeyRound, Sparkles, X, Check, DollarSign, Star 
+  KeyRound, Sparkles, X, Check, DollarSign, Star,
+  Building2, Home
 } from 'lucide-react';
 import { usePamwill } from '../../state/store';
 import { Booking, BookingStatus } from '../../types';
@@ -48,7 +49,11 @@ export const TherapistBookingsView: React.FC<TherapistBookingsViewProps> = ({
 
   const handleNextStatus = (booking: Booking) => {
     if (booking.status === 'Pending' || booking.status === 'Accepted') {
-      updateBookingStatus(booking.id, 'On the Way');
+      if (booking.serviceMode === 'at_center') {
+        updateBookingStatus(booking.id, 'Arrived');
+      } else {
+        updateBookingStatus(booking.id, 'On the Way');
+      }
     } else if (booking.status === 'On the Way') {
       updateBookingStatus(booking.id, 'Arrived');
     } else if (booking.status === 'Arrived') {
@@ -97,13 +102,17 @@ export const TherapistBookingsView: React.FC<TherapistBookingsViewProps> = ({
     }
   };
 
-  const getNextActionLabel = (status: BookingStatus) => {
+  const getNextActionLabel = (status: BookingStatus, isAtCenter: boolean = false) => {
     switch (status) {
       case 'Pending':
       case 'Accepted':
-        return { label: 'Start Traveling (Mark On the Way)', icon: Navigation };
+        return isAtCenter
+          ? { label: 'Client Arrived at Center', icon: Building2 }
+          : { label: 'Start Traveling (Mark On the Way)', icon: Navigation };
       case 'On the Way':
-        return { label: 'I Have Arrived at Location', icon: MapPin };
+        return isAtCenter
+          ? { label: 'Client Arrived at Center', icon: Building2 }
+          : { label: 'I Have Arrived at Location', icon: MapPin };
       case 'Arrived':
         return { label: 'Start Session (Enter Client Start OTP)', icon: Play };
       case 'Service Started':
@@ -145,7 +154,8 @@ export const TherapistBookingsView: React.FC<TherapistBookingsViewProps> = ({
     return { lat: 28.4595, lng: 77.0945, accuracy: 6, isLive: false };
   };
 
-  const action = currentActiveJob ? getNextActionLabel(currentActiveJob.status) : null;
+  const isAtCenterBooking = currentActiveJob?.serviceMode === 'at_center';
+  const action = currentActiveJob ? getNextActionLabel(currentActiveJob.status, isAtCenterBooking) : null;
   const activeJobCoords = currentActiveJob ? resolveBookingCoords(currentActiveJob) : { lat: 28.4595, lng: 77.0945, accuracy: 6, isLive: false };
 
   return (
@@ -261,73 +271,116 @@ export const TherapistBookingsView: React.FC<TherapistBookingsViewProps> = ({
                   </a>
                 </div>
 
-                <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <strong>Address ({currentActiveJob.locationType}):</strong>
-                    {(currentActiveJob.liveLocation || activeJobCoords.isLive) && (
-                      <span style={{
-                        fontSize: '9px',
-                        fontWeight: 700,
-                        backgroundColor: 'var(--status-success-bg)',
-                        color: 'var(--status-success)',
-                        padding: '2px 6px',
-                        borderRadius: 'var(--radius-pill)',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '3px'
-                      }}>
-                        🛰️ LIVE GPS ATTACHED
-                      </span>
-                    )}
+                {isAtCenterBooking ? (
+                  /* IN-CENTER APPOINTMENT CARD */
+                  <div style={{
+                    marginTop: '4px',
+                    padding: '12px',
+                    backgroundColor: '#EFF6FF',
+                    border: '1px solid #BFDBFE',
+                    borderRadius: 'var(--radius-sm)'
+                  }}>
+                    <div style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      color: '#1D4ED8',
+                      fontWeight: 800,
+                      fontSize: '12px',
+                      marginBottom: '4px'
+                    }}>
+                      <Building2 size={15} />
+                      IN-CENTER APPOINTMENT — PATRON VISITING CLINIC
+                    </div>
+                    <div style={{ fontSize: '12px', color: '#1E293B', fontWeight: 600 }}>
+                      Venue: {currentActiveJob.centerName || currentTherapist.centerName || 'Your Registered Center'}
+                    </div>
+                    <div style={{ fontSize: '11px', color: '#475569', marginTop: '2px' }}>
+                      {currentActiveJob.centerAddress || currentTherapist.centerAddress || 'Registered Center Address'}
+                    </div>
+                    <div style={{
+                      marginTop: '8px',
+                      padding: '8px 10px',
+                      backgroundColor: '#DBEAFE',
+                      borderRadius: '6px',
+                      fontSize: '11px',
+                      color: '#1E40AF',
+                      lineHeight: 1.4,
+                      fontWeight: 500
+                    }}>
+                      ℹ️ <strong>No travel required.</strong> The client has chosen to receive service at your clinic/center. Please ensure your treatment room is prepped and amenities are arranged.
+                    </div>
                   </div>
-                  <div style={{ color: 'var(--text-secondary)', marginTop: '2px' }}>
-                    {currentActiveJob.address}
-                  </div>
-                  {(() => {
-                    const destLat = activeJobCoords.lat;
-                    const destLng = activeJobCoords.lng;
-                    const accuracy = activeJobCoords.accuracy;
-                    const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${destLat},${destLng}`;
-
-                    return (
-                      <>
-                        {/* GPS Coordinates Badge */}
-                        <div style={{
-                          marginTop: '6px',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          padding: '8px 10px',
+                ) : (
+                  /* AT-HOME DOORSTEP VISIT CARD */
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <strong>Address ({currentActiveJob.locationType}):</strong>
+                      {(currentActiveJob.liveLocation || activeJobCoords.isLive) && (
+                        <span style={{
+                          fontSize: '9px',
+                          fontWeight: 700,
                           backgroundColor: 'var(--status-success-bg)',
-                          border: '1px solid var(--status-success)',
-                          borderRadius: 'var(--radius-sm)'
+                          color: 'var(--status-success)',
+                          padding: '2px 6px',
+                          borderRadius: 'var(--radius-pill)',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '3px'
                         }}>
-                          <div style={{ fontSize: '11px', color: 'var(--text-primary)', fontWeight: 600 }}>
-                            GPS: {destLat.toFixed(4)}° N, {destLng.toFixed(4)}° E (±{accuracy}m)
+                          🛰️ LIVE GPS ATTACHED
+                        </span>
+                      )}
+                    </div>
+                    <div style={{ color: 'var(--text-secondary)', marginTop: '2px' }}>
+                      {currentActiveJob.address}
+                    </div>
+                    {(() => {
+                      const destLat = activeJobCoords.lat;
+                      const destLng = activeJobCoords.lng;
+                      const accuracy = activeJobCoords.accuracy;
+                      const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${destLat},${destLng}`;
+
+                      return (
+                        <>
+                          {/* GPS Coordinates Badge */}
+                          <div style={{
+                            marginTop: '6px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            padding: '8px 10px',
+                            backgroundColor: 'var(--status-success-bg)',
+                            border: '1px solid var(--status-success)',
+                            borderRadius: 'var(--radius-sm)'
+                          }}>
+                            <div style={{ fontSize: '11px', color: 'var(--text-primary)', fontWeight: 600 }}>
+                              GPS: {destLat.toFixed(4)}° N, {destLng.toFixed(4)}° E (±{accuracy}m)
+                            </div>
+                            <a
+                              href={mapsUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                window.open(mapsUrl, '_blank', 'noopener,noreferrer');
+                              }}
+                              style={{
+                                fontSize: '11px',
+                                color: 'var(--accent-gold-hover)',
+                                fontWeight: 700,
+                                textDecoration: 'none',
+                                cursor: 'pointer'
+                              }}
+                            >
+                              Navigate in Maps ↗
+                            </a>
                           </div>
-                          <a
-                            href={mapsUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              window.open(mapsUrl, '_blank', 'noopener,noreferrer');
-                            }}
-                            style={{
-                              fontSize: '11px',
-                              color: 'var(--accent-gold-hover)',
-                              fontWeight: 700,
-                              textDecoration: 'none',
-                              cursor: 'pointer'
-                            }}
-                          >
-                            Navigate in Maps ↗
-                          </a>
-                        </div>
-                      </>
-                    );
-                  })()}
-                </div>
+                        </>
+                      );
+                    })()}
+                  </div>
+                )}
 
                 {currentActiveJob.specialNotes && (
                   <div style={{ borderTop: '1px solid var(--border-hairline)', paddingTop: '6px', color: 'var(--accent-gold-hover)' }}>
@@ -336,8 +389,8 @@ export const TherapistBookingsView: React.FC<TherapistBookingsViewProps> = ({
                 )}
               </div>
 
-              {/* Turn-by-Turn Navigation Preview — Tap to open directions */}
-              {(() => {
+              {/* Turn-by-Turn Navigation Preview (Only for Doorstep Sessions) */}
+              {!isAtCenterBooking && (() => {
                 const destLat = activeJobCoords.lat;
                 const destLng = activeJobCoords.lng;
                 const accuracy = activeJobCoords.accuracy;

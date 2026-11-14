@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { 
   AlertTriangle, RefreshCw, UserCheck, ShieldAlert, 
-  MapPin, CheckCircle, Search, Filter, List, Navigation, Radio
+  MapPin, CheckCircle, Search, Filter, List, Navigation, Radio,
+  Building2, Home
 } from 'lucide-react';
 import { usePamwill } from '../../state/store';
 import { Booking, BookingStatus } from '../../types';
@@ -202,7 +203,38 @@ export const LiveBookingsControlRoom: React.FC = () => {
                 }}
               >
                 <td style={{ padding: '14px 16px' }}>
-                  <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>#{b.id}</div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <span style={{ fontWeight: 700, color: 'var(--text-primary)' }}>#{b.id}</span>
+                    {b.serviceMode === 'at_center' ? (
+                      <span style={{
+                        fontSize: '9.5px',
+                        fontWeight: 700,
+                        backgroundColor: '#EFF6FF',
+                        color: '#1D4ED8',
+                        padding: '1px 6px',
+                        borderRadius: '4px',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '3px'
+                      }}>
+                        <Building2 size={10} /> In-Center
+                      </span>
+                    ) : (
+                      <span style={{
+                        fontSize: '9.5px',
+                        fontWeight: 700,
+                        backgroundColor: '#F7EEDD',
+                        color: '#A9812F',
+                        padding: '1px 6px',
+                        borderRadius: '4px',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '3px'
+                      }}>
+                        <Home size={10} /> Doorstep
+                      </span>
+                    )}
+                  </div>
                   <div style={{ fontSize: '12px', color: 'var(--accent-gold-hover)' }}>{b.service.name}</div>
                   <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>🕒 {b.durationMin}m • {b.scheduledDate} {b.scheduledTime}</div>
                 </td>
@@ -210,10 +242,16 @@ export const LiveBookingsControlRoom: React.FC = () => {
                 <td style={{ padding: '14px 16px' }}>
                   <div style={{ fontWeight: 600 }}>{b.customerName}</div>
                   <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>{b.customerPhone}</div>
-                  <div style={{ fontSize: '11px', color: 'var(--text-muted)', maxWidth: '200px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    📍 {b.address}
-                  </div>
-                  {b.liveLocation && (
+                  {b.serviceMode === 'at_center' ? (
+                    <div style={{ fontSize: '11px', color: '#1D4ED8', maxWidth: '220px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontWeight: 600, marginTop: '2px' }}>
+                      🏛️ {b.centerName || 'Clinic'}: {b.centerAddress || b.address}
+                    </div>
+                  ) : (
+                    <div style={{ fontSize: '11px', color: 'var(--text-muted)', maxWidth: '200px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      📍 {b.address}
+                    </div>
+                  )}
+                  {b.serviceMode !== 'at_center' && b.liveLocation && (
                     <span style={{
                       fontSize: '9px',
                       fontWeight: 700,

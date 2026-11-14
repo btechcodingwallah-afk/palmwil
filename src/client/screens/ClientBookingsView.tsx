@@ -1,6 +1,5 @@
-import React from 'react';
 import { 
-  Calendar, MapPin, User, Settings, KeyRound, Sparkles
+  Calendar, MapPin, User, Settings, KeyRound, Sparkles, Building2, Home, Navigation
 } from 'lucide-react';
 import { usePamwill } from '../../state/store';
 import { Booking } from '../../types';
@@ -236,8 +235,41 @@ export const ClientBookingsView: React.FC<ClientBookingsViewProps> = ({
                     <div style={{ fontSize: '15px', fontWeight: 800, color: '#1F1B16' }}>
                       {booking.service?.name || 'Wellness Ceremony'}
                     </div>
-                    <div style={{ fontSize: '11px', color: '#9A8F82', marginTop: '2px', fontWeight: 600 }}>
-                      #{booking.id}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '3px', flexWrap: 'wrap' }}>
+                      <span style={{ fontSize: '11px', color: '#9A8F82', fontWeight: 600 }}>
+                        #{booking.id}
+                      </span>
+                      {booking.serviceMode === 'at_center' ? (
+                        <span style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          fontSize: '10.5px',
+                          fontWeight: 700,
+                          backgroundColor: '#EFF6FF',
+                          color: '#1D4ED8',
+                          padding: '2px 8px',
+                          borderRadius: '6px'
+                        }}>
+                          <Building2 size={11} />
+                          In-Center Visit
+                        </span>
+                      ) : (
+                        <span style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          fontSize: '10.5px',
+                          fontWeight: 700,
+                          backgroundColor: '#F7EEDD',
+                          color: '#A9812F',
+                          padding: '2px 8px',
+                          borderRadius: '6px'
+                        }}>
+                          <Home size={11} />
+                          Doorstep Sanctuary
+                        </span>
+                      )}
                     </div>
                   </div>
 
@@ -303,22 +335,59 @@ export const ClientBookingsView: React.FC<ClientBookingsViewProps> = ({
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '13px', color: '#6B6259' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <User size={14} color="#9A8F82" style={{ flexShrink: 0 }} />
-                    <span>{booking.therapistName || 'Certified Practitioner'}</span>
+                    <span style={{ fontWeight: 600, color: '#1F1B16' }}>{booking.therapistName || 'Certified Practitioner'}</span>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <Calendar size={14} color="#9A8F82" style={{ flexShrink: 0 }} />
                     <span>{booking.scheduledDate} • {booking.scheduledTime}</span>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <MapPin size={14} color="#9A8F82" style={{ flexShrink: 0 }} />
-                    <span style={{
-                      whiteSpace: 'nowrap',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis'
+                  {booking.serviceMode === 'at_center' ? (
+                    <div style={{
+                      backgroundColor: '#F8FAFC',
+                      border: '1px solid #E2E8F0',
+                      borderRadius: '8px',
+                      padding: '8px 10px',
+                      marginTop: '2px'
                     }}>
-                      {booking.address}
-                    </span>
-                  </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 700, color: '#1E293B', fontSize: '12px' }}>
+                        <Building2 size={13} color="#2563EB" />
+                        <span>{booking.centerName || 'Specialist Clinic'}</span>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '6px', marginTop: '4px', fontSize: '12px', color: '#475569' }}>
+                        <MapPin size={13} color="#64748B" style={{ flexShrink: 0, marginTop: '2px' }} />
+                        <span style={{ flex: 1, lineHeight: 1.4 }}>{booking.centerAddress || booking.address}</span>
+                      </div>
+                      <a
+                        href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(booking.centerAddress || booking.address)}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          marginTop: '6px',
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          color: '#2563EB',
+                          textDecoration: 'none'
+                        }}
+                      >
+                        <Navigation size={11} />
+                        Get Directions on Google Maps →
+                      </a>
+                    </div>
+                  ) : (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <MapPin size={14} color="#9A8F82" style={{ flexShrink: 0 }} />
+                      <span style={{
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis'
+                      }}>
+                        {booking.address}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Card Footer: Price & Action */}

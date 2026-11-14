@@ -26,8 +26,6 @@ export const ClientWebHeader: React.FC<ClientWebHeaderProps> = ({ onOpenBookingF
 
   const isClientLoggedIn = Boolean(user && user.isAuthenticated && user.id !== 'guest');
 
-  const [cityDropdownOpen, setCityDropdownOpen] = useState(false);
-
   const myBookings = isClientLoggedIn
     ? bookings.filter(b => 
         (user.id && b.customerId === user.id) || 
@@ -40,15 +38,6 @@ export const ClientWebHeader: React.FC<ClientWebHeaderProps> = ({ onOpenBookingF
   const activeBookingsCount = myBookings.filter(b =>
     ['Accepted', 'On the Way', 'Arrived', 'Service Started'].includes(b.status)
   ).length;
-
-  const currentCityObj = INDIAN_CITIES.find(c => 
-    c.id.toLowerCase() === selectedCity?.toLowerCase() || 
-    c.name.toLowerCase() === selectedCity?.toLowerCase() ||
-    c.id === selectedCity?.toLowerCase().replace(/\s+/g, '-')
-  );
-  const displayCityName = currentCityObj 
-    ? currentCityObj.name.split('(')[0].trim() 
-    : (selectedCity ? selectedCity.replace(/-/g, ' ').toUpperCase() : 'Delhi');
 
   return (
     <header style={{
@@ -171,61 +160,8 @@ export const ClientWebHeader: React.FC<ClientWebHeaderProps> = ({ onOpenBookingF
           })}
         </nav>
 
-        {/* Right: Location Chip, Cart & Profile */}
+        {/* Right: Cart & Profile */}
         <div className="client-header-right">
-          
-          {/* City Selector Pill */}
-          <div style={{ position: 'relative' }}>
-            <button
-              onClick={() => setCityDropdownOpen(!cityDropdownOpen)}
-              className="client-city-btn"
-            >
-              <MapPin size={13} color="#A9812F" style={{ flexShrink: 0 }} />
-              <span style={{ whiteSpace: 'nowrap' }}>{displayCityName}</span>
-              <ChevronDown size={11} color="#9A8F82" style={{ flexShrink: 0 }} />
-            </button>
-
-            {cityDropdownOpen && (
-              <div style={{
-                position: 'absolute',
-                top: 'calc(100% + 6px)',
-                right: 0,
-                width: '180px',
-                backgroundColor: '#FFFFFF',
-                border: '1px solid #E4DDD2',
-                borderRadius: '16px',
-                padding: '6px',
-                boxShadow: '0 8px 24px rgba(31, 27, 22, 0.12)',
-                zIndex: 200,
-                maxHeight: '260px',
-                overflowY: 'auto'
-              }}>
-                {INDIAN_CITIES.map(c => (
-                  <button
-                    key={c.id}
-                    onClick={() => {
-                      setSelectedCity(c.name);
-                      setCityDropdownOpen(false);
-                    }}
-                    style={{
-                      width: '100%',
-                      padding: '8px 12px',
-                      background: 'none',
-                      border: 'none',
-                      textAlign: 'left',
-                      color: selectedCity === c.name ? '#A9812F' : '#1F1B16',
-                      fontSize: '13px',
-                      fontWeight: selectedCity === c.name ? 800 : 500,
-                      cursor: 'pointer',
-                      borderRadius: '8px'
-                    }}
-                  >
-                    {c.name}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
 
           {/* Cart Basket */}
           <button

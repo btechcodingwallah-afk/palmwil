@@ -25,6 +25,7 @@ import { ProductDetailModal } from './components/ProductDetailModal';
 import { BookingFlowModal } from './components/BookingFlowModal';
 import { LiveBookingStatusView } from './components/LiveBookingStatusView';
 import { ClientBottomNav } from './components/ClientBottomNav';
+import { ClientLocationModal } from './components/ClientLocationModal';
 import { MassageService, Booking, Product } from '../types';
 
 export const ClientAppRoot: React.FC = () => {
@@ -40,8 +41,22 @@ export const ClientAppRoot: React.FC = () => {
   } = usePamwill();
 
   const [bookingModalOpen, setBookingModalOpen] = useState(false);
+  const [locationModalOpen, setLocationModalOpen] = useState(false);
   const [selectedDetailService, setSelectedDetailService] = useState<MassageService | null>(null);
   const [selectedDetailProduct, setSelectedDetailProduct] = useState<Product | null>(null);
+
+  useEffect(() => {
+    const isLocationSet = typeof window !== 'undefined' && Boolean(localStorage.getItem('pamwill_user_location_set'));
+    if (!isLocationSet && (!user.city || !user.address)) {
+      setLocationModalOpen(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    const handleOpenLoc = () => setLocationModalOpen(true);
+    window.addEventListener('pamwill_open_location_modal', handleOpenLoc);
+    return () => window.removeEventListener('pamwill_open_location_modal', handleOpenLoc);
+  }, []);
 
   const isClientLoggedIn = Boolean(user && user.isAuthenticated && user.id !== 'guest');
   const myBookings = isClientLoggedIn
@@ -359,6 +374,13 @@ export const ClientAppRoot: React.FC = () => {
           }}
         />
       )}
+
+      {/* Sanctuary Location Setup Modal */}
+      <ClientLocationModal
+        isOpen={locationModalOpen}
+        onClose={() => setLocationModalOpen(false)}
+        canDismiss={Boolean(user.city || user.address || (typeof window !== 'undefined' && localStorage.getItem('pamwill_user_location_set')))}
+      />
 
       <style>{`
         .client-main-content {

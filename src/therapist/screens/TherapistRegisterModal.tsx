@@ -44,9 +44,14 @@ export const TherapistRegisterModal: React.FC<TherapistRegisterModalProps> = ({
   const [certifications, setCertifications] = useState(['CIDESCO International Spa Diploma', 'Deep Tissue Specialist']);
   const [languages, setLanguages] = useState(['English', 'Hindi']);
 
-  // Step 5: Working Cities & Hours
+  // Step 5: Working Cities, Hours & Clinic/Center Venue
   const [selectedCities, setSelectedCities] = useState<string[]>(['delhi-ncr']);
   const [workingHours, setWorkingHours] = useState('08:00 AM - 08:30 PM');
+  const [role, setRole] = useState<'spa_therapist' | 'physiotherapist' | 'doctor' | 'spa_center'>('spa_therapist');
+  const [serviceMode, setServiceMode] = useState<'at_home' | 'at_center' | 'both'>('both');
+  const [centerName, setCenterName] = useState('');
+  const [centerAddress, setCenterAddress] = useState('');
+  const [centerPhone, setCenterPhone] = useState('');
 
   if (!isOpen) return null;
 
@@ -61,6 +66,11 @@ export const TherapistRegisterModal: React.FC<TherapistRegisterModalProps> = ({
       phone: phone.startsWith('+91') ? phone : `+91 ${phone}`,
       email,
       status: 'Under Review',
+      role,
+      serviceMode,
+      centerName: (serviceMode === 'at_center' || serviceMode === 'both') ? centerName : undefined,
+      centerAddress: (serviceMode === 'at_center' || serviceMode === 'both') ? centerAddress : undefined,
+      centerPhone: (serviceMode === 'at_center' || serviceMode === 'both') ? centerPhone : undefined,
       gender,
       rating: 0,
       reviewCount: 0,
@@ -74,6 +84,11 @@ export const TherapistRegisterModal: React.FC<TherapistRegisterModalProps> = ({
       bankAccount,
       upiId,
       certifications,
+      currentLocation: {
+        latitude: 28.4595,
+        longitude: 77.0266,
+        area: centerAddress || 'Primary Operational Hub'
+      },
       documents: [
         {
           id: `doc-${newId}-1`,
@@ -318,11 +333,129 @@ export const TherapistRegisterModal: React.FC<TherapistRegisterModalProps> = ({
             </div>
           )}
 
-          {/* STEP 5: Serviceable Cities */}
+          {/* STEP 5: Service Availability, Clinic Address & Operating Zone */}
           {step === 5 && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <span className="eyebrow">Step 5: Operational Zone</span>
-              <h2 style={{ fontSize: '18px', margin: '2px 0' }}>Available Metros & Hours</h2>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', maxHeight: '60vh', overflowY: 'auto', paddingRight: '4px' }}>
+              <span className="eyebrow">Step 5: Practice Mode & Location</span>
+              <h2 style={{ fontSize: '18px', margin: '2px 0' }}>Service Availability & Address</h2>
+
+              {/* Practitioner Role */}
+              <div>
+                <label style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '6px' }}>
+                  PROFESSIONAL CATEGORY
+                </label>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '6px' }}>
+                  {[
+                    { id: 'spa_therapist', label: 'Spa Therapist' },
+                    { id: 'doctor', label: 'Doctor / Physio' },
+                    { id: 'spa_center', label: 'Spa Center' }
+                  ].map(r => (
+                    <button
+                      key={r.id}
+                      type="button"
+                      onClick={() => setRole(r.id as any)}
+                      style={{
+                        padding: '8px 4px',
+                        borderRadius: 'var(--radius-sm)',
+                        border: role === r.id ? '2px solid var(--accent-gold)' : '1px solid var(--border-hairline)',
+                        backgroundColor: role === r.id ? 'var(--accent-gold-light)' : 'var(--bg-surface)',
+                        cursor: 'pointer',
+                        fontSize: '11px',
+                        fontWeight: 600,
+                        color: 'var(--text-primary)'
+                      }}
+                    >
+                      {r.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Service Availability Mode */}
+              <div>
+                <label style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: '6px' }}>
+                  WHERE DO YOU PROVIDE SERVICES?
+                </label>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '6px' }}>
+                  {[
+                    { id: 'at_home', label: '🏠 At Home Only', desc: 'Doorstep visits' },
+                    { id: 'at_center', label: '🏛️ At Center Only', desc: 'Clients visit office' },
+                    { id: 'both', label: '🌟 Both Venues', desc: 'Home & Clinic' }
+                  ].map(m => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setServiceMode(m.id as any)}
+                      style={{
+                        padding: '8px 4px',
+                        borderRadius: 'var(--radius-sm)',
+                        border: serviceMode === m.id ? '2px solid var(--accent-gold)' : '1px solid var(--border-hairline)',
+                        backgroundColor: serviceMode === m.id ? 'var(--accent-gold-light)' : 'var(--bg-surface)',
+                        cursor: 'pointer',
+                        textAlign: 'center'
+                      }}
+                    >
+                      <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-primary)' }}>{m.label}</div>
+                      <div style={{ fontSize: '9px', color: 'var(--text-secondary)', marginTop: '2px' }}>{m.desc}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Exact Clinic/Center Office Address (If Center or Both) */}
+              {(serviceMode === 'at_center' || serviceMode === 'both') && (
+                <div style={{
+                  padding: '12px',
+                  borderRadius: 'var(--radius-md)',
+                  backgroundColor: 'rgba(212, 163, 89, 0.08)',
+                  border: '1px solid rgba(212, 163, 89, 0.3)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '10px'
+                }}>
+                  <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--accent-gold-hover)' }}>
+                    🏛️ Clinic / Wellness Center / Office Address
+                  </div>
+                  <p style={{ fontSize: '11px', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.4 }}>
+                    Since patrons will visit your office for sessions, please provide your exact physical address for client navigation.
+                  </p>
+
+                  <div>
+                    <label style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)' }}>CLINIC / CENTER NAME *</label>
+                    <input
+                      type="text"
+                      value={centerName}
+                      onChange={e => setCenterName(e.target.value)}
+                      placeholder="e.g. Dr. Harpreet Spine & Physio Clinic / Aura Spa Sanctuary"
+                      required
+                      style={{ width: '100%', padding: '8px 10px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-hairline)', fontSize: '12px' }}
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)' }}>EXACT ADDRESS (SUITE, BUILDING, STREET, LANDMARK) *</label>
+                    <textarea
+                      rows={2}
+                      value={centerAddress}
+                      onChange={e => setCenterAddress(e.target.value)}
+                      placeholder="e.g. Suite 204, 2nd Floor, Model Town Commercial Complex, Opp. City Park"
+                      required
+                      style={{ width: '100%', padding: '8px 10px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-hairline)', fontSize: '12px' }}
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)' }}>RECEPTION / CLINIC PHONE</label>
+                    <input
+                      type="tel"
+                      value={centerPhone}
+                      onChange={e => setCenterPhone(e.target.value)}
+                      placeholder="+91 98765 43210"
+                      style={{ width: '100%', padding: '8px 10px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-hairline)', fontSize: '12px' }}
+                    />
+                  </div>
+                </div>
+              )}
 
               <div>
                 <label style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)' }}>PRIMARY OPERATING METRO</label>

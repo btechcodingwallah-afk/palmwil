@@ -6,6 +6,7 @@ import {
   LogIn, UserPlus, Sparkles, Lock
 } from 'lucide-react';
 import { usePamwill } from '../../state/store';
+import { ClientLocationModal } from '../components/ClientLocationModal';
 
 export const ClientProfileView: React.FC = () => {
   const { 
@@ -16,7 +17,8 @@ export const ClientProfileView: React.FC = () => {
     logout,
     setAuthModalOpen,
     setAuthMode,
-    setAuthTargetRole 
+    setAuthTargetRole,
+    selectedCity
   } = usePamwill();
 
   const isClientLoggedIn = Boolean(user && user.isAuthenticated && user.id !== 'guest');
@@ -29,8 +31,11 @@ export const ClientProfileView: React.FC = () => {
 
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [signOutModalOpen, setSignOutModalOpen] = useState(false);
+  const [locationModalOpen, setLocationModalOpen] = useState(false);
   const [editName, setEditName] = useState(user?.name || 'Valued Patron');
   const [editPhone, setEditPhone] = useState(user?.phone || '+91 98765 43210');
+  const [editAddress, setEditAddress] = useState(user?.address || '');
+  const [editCity, setEditCity] = useState(user?.city || selectedCity || 'Bangalore');
 
   const credits = user?.membershipCredits || 0;
   const myBookings = isClientLoggedIn
@@ -48,7 +53,7 @@ export const ClientProfileView: React.FC = () => {
 
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
-    updateUser({ name: editName, phone: editPhone });
+    updateUser({ name: editName, phone: editPhone, address: editAddress, city: editCity });
     setEditModalOpen(false);
   };
 
@@ -140,6 +145,91 @@ export const ClientProfileView: React.FC = () => {
             <span>Sign In / Join</span>
           </button>
         )}
+      </div>
+
+      {/* Primary Active Sanctuary Location Card */}
+      <div style={{
+        backgroundColor: '#FFFFFF',
+        borderRadius: '20px',
+        border: '1px solid #E4DDD2',
+        padding: '20px 24px',
+        marginBottom: '24px',
+        boxShadow: '0 4px 16px rgba(31, 27, 22, 0.04)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        flexWrap: 'wrap',
+        gap: '16px'
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', minWidth: '240px', flex: 1 }}>
+          <div style={{
+            width: '50px',
+            height: '50px',
+            borderRadius: '16px',
+            backgroundColor: '#F7EEDD',
+            border: '1.5px solid #A9812F',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0
+          }}>
+            <MapPin size={24} color="#A9812F" />
+          </div>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px', flexWrap: 'wrap' }}>
+              <span style={{
+                fontSize: '10px',
+                fontWeight: 800,
+                color: '#A9812F',
+                letterSpacing: '0.8px',
+                textTransform: 'uppercase'
+              }}>
+                PRIMARY SANCTUARY LOCATION
+              </span>
+              <span style={{
+                backgroundColor: '#F7EEDD',
+                color: '#A9812F',
+                fontSize: '11px',
+                fontWeight: 800,
+                padding: '2px 10px',
+                borderRadius: '10px',
+                border: '1px solid rgba(169, 129, 47, 0.2)'
+              }}>
+                📍 {user?.city || selectedCity || 'Bangalore'}
+              </span>
+            </div>
+            <div style={{ fontSize: '15px', fontWeight: 800, color: '#1F1B16', lineHeight: 1.3 }}>
+              {user?.address ? user.address : `Active in ${user?.city || selectedCity || 'Bangalore'} – Set primary address for rapid therapist arrival`}
+            </div>
+            <div style={{ fontSize: '12px', color: '#6B6259', marginTop: '3px' }}>
+              Used for door-to-door luxury therapist dispatch, real-time arrival estimates & sanctuary booking.
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setLocationModalOpen(true)}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '8px',
+            backgroundColor: '#1F1B16',
+            color: '#FFFFFF',
+            border: 'none',
+            padding: '10px 20px',
+            borderRadius: '14px',
+            fontSize: '13px',
+            fontWeight: 700,
+            cursor: 'pointer',
+            transition: 'all 0.15s ease',
+            boxShadow: '0 4px 12px rgba(31, 27, 22, 0.12)',
+            whiteSpace: 'nowrap'
+          }}
+        >
+          <MapPin size={15} color="#A9812F" />
+          <span>Change Location</span>
+        </button>
       </div>
 
       {/* Responsive 2-Column Grid for Desktop */}
@@ -550,12 +640,33 @@ export const ClientProfileView: React.FC = () => {
                     <div style={menuTitleStyle}>Saved Delivery Addresses</div>
                     <div style={menuSubStyle}>
                       {isClientLoggedIn 
-                        ? 'Manage delivery destinations for sanctuary orders' 
+                        ? (user?.address ? `${user.city || selectedCity}: ${user.address}` : 'Manage delivery destinations for sanctuary orders')
                         : 'Sign in to save and manage home & office destinations'}
                     </div>
                   </div>
                 </div>
-                <ChevronRight size={16} color="#9A8F82" />
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setLocationModalOpen(true);
+                    }}
+                    style={{
+                      backgroundColor: '#F7EEDD',
+                      color: '#A9812F',
+                      border: 'none',
+                      fontSize: '11px',
+                      fontWeight: 800,
+                      padding: '4px 10px',
+                      borderRadius: '8px',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    Change
+                  </button>
+                  <ChevronRight size={16} color="#9A8F82" />
+                </div>
               </div>
 
               {/* Booking History */}
@@ -928,7 +1039,7 @@ export const ClientProfileView: React.FC = () => {
               />
             </div>
 
-            <div style={{ marginBottom: '20px' }}>
+            <div style={{ marginBottom: '14px' }}>
               <label style={{ fontSize: '12px', fontWeight: 700, color: '#6B6259', display: 'block', marginBottom: '4px' }}>
                 Phone Number
               </label>
@@ -936,6 +1047,47 @@ export const ClientProfileView: React.FC = () => {
                 type="text"
                 value={editPhone}
                 onChange={e => setEditPhone(e.target.value)}
+                style={{
+                  width: '100%',
+                  padding: '10px 12px',
+                  borderRadius: '10px',
+                  border: '1px solid #E4DDD2',
+                  fontSize: '14px',
+                  outline: 'none',
+                  boxSizing: 'border-box'
+                }}
+              />
+            </div>
+
+            <div style={{ marginBottom: '14px' }}>
+              <label style={{ fontSize: '12px', fontWeight: 700, color: '#6B6259', display: 'block', marginBottom: '4px' }}>
+                Primary City
+              </label>
+              <input
+                type="text"
+                value={editCity}
+                onChange={e => setEditCity(e.target.value)}
+                style={{
+                  width: '100%',
+                  padding: '10px 12px',
+                  borderRadius: '10px',
+                  border: '1px solid #E4DDD2',
+                  fontSize: '14px',
+                  outline: 'none',
+                  boxSizing: 'border-box'
+                }}
+              />
+            </div>
+
+            <div style={{ marginBottom: '20px' }}>
+              <label style={{ fontSize: '12px', fontWeight: 700, color: '#6B6259', display: 'block', marginBottom: '4px' }}>
+                Primary Delivery Address / Landmark
+              </label>
+              <input
+                type="text"
+                value={editAddress}
+                onChange={e => setEditAddress(e.target.value)}
+                placeholder="e.g. Penthouse 4B, Prestige Kingfisher Towers"
                 style={{
                   width: '100%',
                   padding: '10px 12px',
@@ -1080,6 +1232,11 @@ export const ClientProfileView: React.FC = () => {
           </div>
         </div>
       )}
+      {/* Sanctuary Location Selection Modal */}
+      <ClientLocationModal
+        isOpen={locationModalOpen}
+        onClose={() => setLocationModalOpen(false)}
+      />
     </div>
   );
 };

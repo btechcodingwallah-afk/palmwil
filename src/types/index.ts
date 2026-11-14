@@ -126,6 +126,8 @@ export interface PhysioCategory {
   icon: string;
 }
 
+export type ServiceMode = 'at_home' | 'at_center' | 'both';
+
 export interface Therapist {
   id: string;
   fullName: string;
@@ -157,6 +159,15 @@ export interface Therapist {
   isAuthenticated?: boolean;
   aadhaarNumber?: string;
   panNumber?: string;
+  serviceMode?: ServiceMode;
+  centerName?: string;
+  centerAddress?: string;
+  centerPhone?: string;
+  centerLocation?: {
+    latitude: number;
+    longitude: number;
+    area: string;
+  };
 }
 
 export type BookingStatus =
@@ -221,6 +232,15 @@ export interface Booking {
     accuracy?: number;
     sharedAt: string;
     placeName?: string;
+  };
+  serviceMode?: 'at_home' | 'at_center';
+  centerName?: string;
+  centerAddress?: string;
+  centerPhone?: string;
+  centerLocation?: {
+    latitude: number;
+    longitude: number;
+    area: string;
   };
 }
 

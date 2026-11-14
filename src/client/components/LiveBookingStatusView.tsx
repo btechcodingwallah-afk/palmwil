@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { 
   Phone, MessageSquare, AlertTriangle, ShieldCheck, 
   MapPin, Clock, CheckCircle2, ChevronRight, X, ExternalLink,
-  Maximize2, Minimize2, Navigation, KeyRound, Sparkles, Star, Check 
+  Maximize2, Minimize2, Navigation, KeyRound, Sparkles, Star, Check, Building2 
 } from 'lucide-react';
 import { Booking, BookingStatus, BookingReview } from '../../types';
 import { usePamwill } from '../../state/store';
@@ -50,6 +50,14 @@ export const LiveBookingStatusView: React.FC<LiveBookingStatusViewProps> = ({
   }, [booking.status, booking.startOtp, booking.id, generateStartOtp]);
 
   const resolvedCoords = (() => {
+    if (booking.serviceMode === 'at_center' && booking.centerLocation?.latitude && booking.centerLocation?.longitude) {
+      return {
+        lat: booking.centerLocation.latitude,
+        lng: booking.centerLocation.longitude,
+        accuracy: 6,
+        isLive: true
+      };
+    }
     if (booking.liveLocation?.latitude && booking.liveLocation?.longitude) {
       return {
         lat: booking.liveLocation.latitude,
@@ -273,10 +281,14 @@ export const LiveBookingStatusView: React.FC<LiveBookingStatusViewProps> = ({
           </div>
           <div>
             <div style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', fontWeight: 600 }}>
-              {booking.status === 'On the Way' ? 'Estimated Arrival' : 'Current Status'}
+              {booking.serviceMode === 'at_center'
+                ? 'In-Center Appointment'
+                : booking.status === 'On the Way' ? 'Estimated Arrival' : 'Current Status'}
             </div>
             <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)' }}>
-              {booking.status === 'On the Way' 
+              {booking.serviceMode === 'at_center'
+                ? (booking.status === 'Service Started' ? 'Session In Progress' : 'Confirmed at Clinic')
+                : booking.status === 'On the Way' 
                 ? `${liveEta} Mins (${liveKm.toFixed(1)} km)`
                 : booking.status === 'Arrived' 
                 ? 'Practitioner Arrived'
@@ -598,37 +610,109 @@ export const LiveBookingStatusView: React.FC<LiveBookingStatusViewProps> = ({
           </div>
         </div>
 
-        {/* Sanctuary Address Card */}
-        <div className="card-luxury" style={{ padding: '14px 16px', display: 'flex', gap: '12px', alignItems: 'center' }}>
-          <MapPin size={20} color="var(--accent-gold)" />
-          <div style={{ flex: 1 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
-                Designated Destination ({booking.locationType})
-              </div>
-              {(booking.liveLocation || resolvedCoords.isLive) && (
+        {/* Sanctuary / Clinic Address Card */}
+        {booking.serviceMode === 'at_center' ? (
+          <div className="card-luxury" style={{ padding: '16px', display: 'flex', gap: '14px', alignItems: 'flex-start', border: '1.5px solid var(--accent-gold)' }}>
+            <Building2 size={24} color="var(--accent-gold)" style={{ flexShrink: 0, marginTop: '2px' }} />
+            <div style={{ flex: 1 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div style={{ fontSize: '11px', color: 'var(--accent-gold-hover)', textTransform: 'uppercase', fontWeight: 800, letterSpacing: '0.05em' }}>
+                  APPOINTMENT VENUE (IN-CENTER APPOINTMENT)
+                </div>
                 <span style={{
                   fontSize: '9px',
                   fontWeight: 700,
-                  backgroundColor: 'var(--status-success-bg)',
-                  color: 'var(--status-success)',
+                  backgroundColor: 'rgba(212, 163, 89, 0.2)',
+                  color: 'var(--accent-gold)',
                   padding: '2px 8px',
                   borderRadius: 'var(--radius-pill)'
                 }}>
-                  🛰️ LIVE GPS PINNED
+                  🏛️ SANCTUARY CLINIC
                 </span>
+              </div>
+              <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)', marginTop: '4px' }}>
+                {booking.centerName || (booking.therapistName ? `${booking.therapistName}'s Clinic & Suite` : 'Wellness Sanctuary Center')}
+              </div>
+              <div style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '4px', lineHeight: 1.4 }}>
+                <strong>Address:</strong> {booking.centerAddress || booking.address}
+              </div>
+
+              <div style={{ display: 'flex', gap: '8px', marginTop: '12px', flexWrap: 'wrap' }}>
+                <a
+                  href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(booking.centerAddress || booking.address)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    backgroundColor: 'var(--accent-gold)',
+                    color: '#100E0C',
+                    padding: '8px 14px',
+                    borderRadius: 'var(--radius-pill)',
+                    fontSize: '11.5px',
+                    fontWeight: 700,
+                    textDecoration: 'none',
+                    boxShadow: '0 2px 8px rgba(212, 163, 89, 0.3)'
+                  }}
+                >
+                  <Navigation size={13} /> Open Directions in Google Maps
+                </a>
+                {booking.therapistPhone && (
+                  <a
+                    href={`tel:${booking.therapistPhone}`}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      backgroundColor: 'var(--bg-secondary)',
+                      color: 'var(--text-primary)',
+                      border: '1px solid var(--border-hairline)',
+                      padding: '8px 14px',
+                      borderRadius: 'var(--radius-pill)',
+                      fontSize: '11.5px',
+                      fontWeight: 600,
+                      textDecoration: 'none'
+                    }}
+                  >
+                    <Phone size={13} /> Call Reception: {booking.therapistPhone}
+                  </a>
+                )}
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="card-luxury" style={{ padding: '14px 16px', display: 'flex', gap: '12px', alignItems: 'center' }}>
+            <MapPin size={20} color="var(--accent-gold)" />
+            <div style={{ flex: 1 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
+                  Designated Destination ({booking.locationType})
+                </div>
+                {(booking.liveLocation || resolvedCoords.isLive) && (
+                  <span style={{
+                    fontSize: '9px',
+                    fontWeight: 700,
+                    backgroundColor: 'var(--status-success-bg)',
+                    color: 'var(--status-success)',
+                    padding: '2px 8px',
+                    borderRadius: 'var(--radius-pill)'
+                  }}>
+                    🛰️ LIVE GPS PINNED
+                  </span>
+                )}
+              </div>
+              <div style={{ fontSize: '13px', fontWeight: 500, color: 'var(--text-primary)', marginTop: '2px' }}>
+                {booking.address}
+              </div>
+              {(booking.liveLocation || resolvedCoords.isLive) && (
+                <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginTop: '4px' }}>
+                  Coordinates: {resolvedCoords.lat.toFixed(4)}° N, {resolvedCoords.lng.toFixed(4)}° E (±{resolvedCoords.accuracy}m)
+                </div>
               )}
             </div>
-            <div style={{ fontSize: '13px', fontWeight: 500, color: 'var(--text-primary)', marginTop: '2px' }}>
-              {booking.address}
-            </div>
-            {(booking.liveLocation || resolvedCoords.isLive) && (
-              <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginTop: '4px' }}>
-                Coordinates: {resolvedCoords.lat.toFixed(4)}° N, {resolvedCoords.lng.toFixed(4)}° E (±{resolvedCoords.accuracy}m)
-              </div>
-            )}
           </div>
-        </div>
+        )}
 
         {/* Cancellation Policy Trigger */}
         <div style={{ textAlign: 'center', margin: '8px 0 24px 0' }}>

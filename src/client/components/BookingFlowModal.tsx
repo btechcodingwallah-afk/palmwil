@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { 
   X, Check, ChevronRight, ChevronLeft, Clock, Calendar, 
   MapPin, Shield, ShieldCheck, Sparkles, User, AlertCircle, CreditCard, Smartphone,
-  Navigation, CheckCircle2, Stethoscope, GraduationCap
+  Navigation, CheckCircle2, Stethoscope, GraduationCap, Building2, Home
 } from 'lucide-react';
 import { MassageService, AddOn, Booking, Therapist } from '../../types';
 import { ADD_ONS, SERVICE_CATEGORIES } from '../../data/services';
@@ -62,7 +62,8 @@ export const BookingFlowModal: React.FC<BookingFlowModalProps> = ({
     }
   }, [initialService]);
 
-  // Step 2: Date & Time
+  // Step 2: Session Venue Experience ('at_home' | 'at_center'), Date & Time
+  const [serviceMode, setServiceMode] = useState<'at_home' | 'at_center'>('at_home');
   const [selectedDate, setSelectedDate] = useState<string>('Today');
   const [selectedTime, setSelectedTime] = useState<string>('04:30 PM');
 
@@ -263,7 +264,7 @@ export const BookingFlowModal: React.FC<BookingFlowModalProps> = ({
     Boolean(t.fullName?.toLowerCase().startsWith('dr.')) || 
     Boolean(t.fullName?.toLowerCase().includes('(intern)'));
 
-  // Filter approved therapists and restrict by service type:
+  // Filter approved therapists and restrict by service type & service venue mode:
   // Spa services: STRICTLY certified spa/wellness therapists (NO doctors, NO interns).
   // Therapy services: doctors, physiotherapists, interns, and rehabilitation specialists.
   const eligibleTherapists = therapists
@@ -271,6 +272,18 @@ export const BookingFlowModal: React.FC<BookingFlowModalProps> = ({
     .filter(t => {
       if (isSpaService) {
         return !isDocOrIntern(t);
+      }
+      return true;
+    })
+    .filter(t => {
+      // Filter by service venue availability:
+      // If client chose at_home, therapist must support at_home or both (or default undefined)
+      if (serviceMode === 'at_home') {
+        return !t.serviceMode || t.serviceMode === 'at_home' || t.serviceMode === 'both';
+      }
+      // If client chose at_center, therapist must support at_center or both
+      if (serviceMode === 'at_center') {
+        return t.serviceMode === 'at_center' || t.serviceMode === 'both';
       }
       return true;
     });
@@ -330,7 +343,7 @@ export const BookingFlowModal: React.FC<BookingFlowModalProps> = ({
         setSelectedTherapistId(displayedTherapists[0].id);
       }
     }
-  }, [step, selectedCity, liveLocation]);
+  }, [step, selectedCity, liveLocation, serviceMode]);
 
   // Load Razorpay Checkout Script
   const loadRazorpayScript = () => {
@@ -367,9 +380,20 @@ export const BookingFlowModal: React.FC<BookingFlowModalProps> = ({
         therapistGenderPref,
         scheduledDate: selectedDate,
         scheduledTime: selectedTime,
-        locationType,
-        address,
-        liveLocation: liveLocation || undefined,
+        locationType: serviceMode === 'at_center' ? 'Spa Partner' : locationType,
+        serviceMode,
+        centerName: serviceMode === 'at_center' ? (selectedTherapist?.centerName || (selectedTherapist?.fullName ? `${selectedTherapist.fullName}'s Clinic & Suite` : 'Pamwill Sanctuary Center')) : undefined,
+        centerAddress: serviceMode === 'at_center' ? (selectedTherapist?.centerAddress || selectedTherapist?.currentLocation?.area || 'DLF Cyber City, Gurugram') : undefined,
+        centerPhone: serviceMode === 'at_center' ? (selectedTherapist?.centerPhone || selectedTherapist?.phone) : undefined,
+        centerLocation: serviceMode === 'at_center' ? (selectedTherapist?.centerLocation || (selectedTherapist?.currentLocation ? {
+          latitude: selectedTherapist.currentLocation.latitude,
+          longitude: selectedTherapist.currentLocation.longitude,
+          area: selectedTherapist.currentLocation.area
+        } : undefined)) : undefined,
+        address: serviceMode === 'at_center'
+          ? (selectedTherapist?.centerAddress || selectedTherapist?.currentLocation?.area || address)
+          : address,
+        liveLocation: serviceMode === 'at_center' ? undefined : (liveLocation || undefined),
         city: cityName,
         specialNotes,
         basePrice,
@@ -809,9 +833,147 @@ export const BookingFlowModal: React.FC<BookingFlowModalProps> = ({
             </div>
           )}
 
-          {/* ================= STEP 2: DATE & TIME ================= */}
+          {/* ================= STEP 2: VENUE EXPERIENCE & DATE & TIME ================= */}
           {step === 2 && (
             <div>
+              {/* WHERE WOULD YOU LIKE TO EXPERIENCE YOUR THERAPY? */}
+              <div style={{ marginBottom: '22px' }}>
+                <label style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '4px', display: 'block', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                  SESSION VENUE & EXPERIENCE
+                </label>
+                <p style={{ fontSize: '12px', color: 'var(--text-muted)', margin: '0 0 12px 0' }}>
+                  Select whether you prefer our specialist to visit your doorstep or you wish to visit our verified wellness center / clinic.
+                </p>
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '10px' }}>
+                  {/* Option 1: At-Home Doorstep */}
+                  <div
+                    onClick={() => setServiceMode('at_home')}
+                    style={{
+                      padding: '16px',
+                      borderRadius: 'var(--radius-md)',
+                      border: serviceMode === 'at_home' ? '2px solid var(--accent-gold)' : '1px solid var(--border-hairline)',
+                      backgroundColor: serviceMode === 'at_home' ? 'var(--accent-gold-light)' : 'var(--bg-surface)',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '8px',
+                      position: 'relative',
+                      boxShadow: serviceMode === 'at_home' ? '0 4px 16px rgba(212, 163, 89, 0.2)' : 'none',
+                      transition: 'all 150ms ease'
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <div style={{
+                          width: '36px',
+                          height: '36px',
+                          borderRadius: '10px',
+                          backgroundColor: serviceMode === 'at_home' ? 'var(--accent-gold)' : 'var(--bg-secondary)',
+                          color: serviceMode === 'at_home' ? '#12100E' : 'var(--accent-gold)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0
+                        }}>
+                          <Home size={18} />
+                        </div>
+                        <div>
+                          <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--text-primary)' }}>
+                            At-Home Doorstep Sanctuary
+                          </div>
+                          <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--accent-gold-hover)' }}>
+                            Specialist Visits Your Home
+                          </div>
+                        </div>
+                      </div>
+                      <div style={{
+                        width: '18px',
+                        height: '18px',
+                        borderRadius: '50%',
+                        border: serviceMode === 'at_home' ? '5px solid var(--accent-gold)' : '2px solid var(--border-hairline)',
+                        backgroundColor: '#FFFFFF',
+                        flexShrink: 0
+                      }} />
+                    </div>
+                    <p style={{ fontSize: '12px', color: 'var(--text-secondary)', margin: '4px 0 0 0', lineHeight: 1.45 }}>
+                      Our certified specialist travels directly to your residence, hotel, or suite with portable massage table, heated linens & luxury oils.
+                    </p>
+                    <div style={{ display: 'flex', gap: '6px', marginTop: '4px', flexWrap: 'wrap' }}>
+                      <span style={{ fontSize: '9px', fontWeight: 700, backgroundColor: 'rgba(76, 175, 80, 0.15)', color: 'var(--status-success)', padding: '2px 7px', borderRadius: '4px' }}>
+                        ✓ 100% Home Comfort
+                      </span>
+                      <span style={{ fontSize: '9px', fontWeight: 700, backgroundColor: 'var(--bg-secondary)', color: 'var(--text-muted)', padding: '2px 7px', borderRadius: '4px' }}>
+                        Zero Travel Needed
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Option 2: Visit Center / Clinic */}
+                  <div
+                    onClick={() => setServiceMode('at_center')}
+                    style={{
+                      padding: '16px',
+                      borderRadius: 'var(--radius-md)',
+                      border: serviceMode === 'at_center' ? '2px solid var(--accent-gold)' : '1px solid var(--border-hairline)',
+                      backgroundColor: serviceMode === 'at_center' ? 'var(--accent-gold-light)' : 'var(--bg-surface)',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '8px',
+                      position: 'relative',
+                      boxShadow: serviceMode === 'at_center' ? '0 4px 16px rgba(212, 163, 89, 0.2)' : 'none',
+                      transition: 'all 150ms ease'
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <div style={{
+                          width: '36px',
+                          height: '36px',
+                          borderRadius: '10px',
+                          backgroundColor: serviceMode === 'at_center' ? 'var(--accent-gold)' : 'var(--bg-secondary)',
+                          color: serviceMode === 'at_center' ? '#12100E' : 'var(--accent-gold)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0
+                        }}>
+                          <Building2 size={18} />
+                        </div>
+                        <div>
+                          <div style={{ fontSize: '14px', fontWeight: 800, color: 'var(--text-primary)' }}>
+                            Visit Wellness Center / Clinic
+                          </div>
+                          <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--accent-gold-hover)' }}>
+                            You Visit The Specialist's Center
+                          </div>
+                        </div>
+                      </div>
+                      <div style={{
+                        width: '18px',
+                        height: '18px',
+                        borderRadius: '50%',
+                        border: serviceMode === 'at_center' ? '5px solid var(--accent-gold)' : '2px solid var(--border-hairline)',
+                        backgroundColor: '#FFFFFF',
+                        flexShrink: 0
+                      }} />
+                    </div>
+                    <p style={{ fontSize: '12px', color: 'var(--text-secondary)', margin: '4px 0 0 0', lineHeight: 1.45 }}>
+                      You visit our partner wellness clinic, doctor's consultation studio, or luxury spa sanctuary equipped with dedicated treatment rooms.
+                    </p>
+                    <div style={{ display: 'flex', gap: '6px', marginTop: '4px', flexWrap: 'wrap' }}>
+                      <span style={{ fontSize: '9px', fontWeight: 700, backgroundColor: 'rgba(212, 163, 89, 0.18)', color: 'var(--accent-gold-hover)', padding: '2px 7px', borderRadius: '4px' }}>
+                        ✓ Dedicated Clinical Setup
+                      </span>
+                      <span style={{ fontSize: '9px', fontWeight: 700, backgroundColor: 'var(--bg-secondary)', color: 'var(--text-muted)', padding: '2px 7px', borderRadius: '4px' }}>
+                        Serene Sanctuary Rooms
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
               <div style={{ marginBottom: '20px' }}>
                 <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '8px', display: 'block' }}>
                   CHOOSE DATE
@@ -1226,8 +1388,24 @@ export const BookingFlowModal: React.FC<BookingFlowModalProps> = ({
                           {therapist.certifications[0]}
                         </p>
                         
-                        {/* Live Distance and Locality Badges */}
+                        {/* Live Distance, Center and Locality Badges */}
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                          {serviceMode === 'at_center' && therapist.centerName && (
+                            <span style={{
+                              fontSize: '10px',
+                              fontWeight: 700,
+                              backgroundColor: 'rgba(212, 163, 89, 0.18)',
+                              color: 'var(--accent-gold-hover)',
+                              padding: '2px 7px',
+                              borderRadius: '4px',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '3px'
+                            }}>
+                              <Building2 size={10} />
+                              {therapist.centerName}
+                            </span>
+                          )}
                           <span style={{
                             fontSize: '10px',
                             fontWeight: 700,
@@ -1241,13 +1419,17 @@ export const BookingFlowModal: React.FC<BookingFlowModalProps> = ({
                           }}>
                             <MapPin size={10} />
                             {therapist.calculatedDistanceKm !== null ? `${therapist.calculatedDistanceKm.toFixed(1)} km away` : 'In service perimeter'}
-                            {therapist.isWithinPerimeter ? ' • 10 km Area ✓' : ' • Extended Area'}
+                            {therapist.isWithinPerimeter ? ' • In Area ✓' : ' • Extended Area'}
                           </span>
-                          {therapist.currentLocation?.area && (
+                          {serviceMode === 'at_center' && therapist.centerAddress ? (
+                            <span style={{ fontSize: '10px', color: 'var(--text-secondary)' }}>
+                              Clinic: {therapist.centerAddress.substring(0, 42)}...
+                            </span>
+                          ) : therapist.currentLocation?.area ? (
                             <span style={{ fontSize: '10px', color: 'var(--text-secondary)' }}>
                               Base: {therapist.currentLocation.area}
                             </span>
-                          )}
+                          ) : null}
                         </div>
                       </div>
                     </div>
@@ -1260,9 +1442,171 @@ export const BookingFlowModal: React.FC<BookingFlowModalProps> = ({
           {/* ================= STEP 5: LOCATION ================= */}
           {step === 5 && (
             <div>
-              <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '8px', display: 'block' }}>
-                LOCATION TYPE
-              </label>
+              {serviceMode === 'at_center' ? (
+                /* IN-CENTER / CLINIC VENUE DETAILS (Show Center/Therapist Address to Client) */
+                <div>
+                  <div style={{
+                    padding: '18px',
+                    borderRadius: 'var(--radius-lg)',
+                    backgroundColor: 'rgba(212, 163, 89, 0.08)',
+                    border: '1.5px solid rgba(212, 163, 89, 0.35)',
+                    marginBottom: '18px'
+                  }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+                      <Building2 size={18} color="var(--accent-gold)" />
+                      <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--accent-gold)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+                        APPOINTMENT VENUE • IN-CENTER VISIT
+                      </span>
+                    </div>
+
+                    <h3 style={{ fontSize: '19px', fontWeight: 800, color: 'var(--text-primary)', margin: '0 0 6px 0' }}>
+                      {selectedTherapist?.centerName || (selectedTherapist?.fullName ? `${selectedTherapist.fullName}'s Practice Suite` : 'Pamwill Signature Wellness Sanctuary')}
+                    </h3>
+
+                    <div style={{ fontSize: '13.5px', color: 'var(--text-primary)', lineHeight: 1.5, marginBottom: '14px', backgroundColor: 'var(--bg-surface)', padding: '12px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-hairline)' }}>
+                      <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '3px', textTransform: 'uppercase' }}>
+                        Center Physical Address
+                      </div>
+                      <div style={{ fontWeight: 600 }}>
+                        {selectedTherapist?.centerAddress || selectedTherapist?.currentLocation?.area || 'DLF Cyber City, Phase 2, Gurugram'}
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center' }}>
+                      <a
+                        href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(selectedTherapist?.centerAddress || selectedTherapist?.currentLocation?.area || 'Gurugram')}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '6px',
+                          padding: '9px 16px',
+                          borderRadius: 'var(--radius-pill)',
+                          backgroundColor: 'var(--accent-gold)',
+                          color: '#100E0C',
+                          textDecoration: 'none',
+                          fontSize: '12.5px',
+                          fontWeight: 800,
+                          boxShadow: '0 4px 12px rgba(212, 163, 89, 0.3)'
+                        }}
+                      >
+                        <Navigation size={14} />
+                        Get Directions in Google Maps
+                      </a>
+
+                      {(selectedTherapist?.centerPhone || selectedTherapist?.phone) && (
+                        <a
+                          href={`tel:${selectedTherapist.centerPhone || selectedTherapist.phone}`}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                            padding: '9px 16px',
+                            borderRadius: 'var(--radius-pill)',
+                            backgroundColor: 'var(--bg-surface)',
+                            border: '1px solid var(--border-hairline)',
+                            color: 'var(--text-primary)',
+                            textDecoration: 'none',
+                            fontSize: '12.5px',
+                            fontWeight: 600
+                          }}
+                        >
+                          Helpdesk: {selectedTherapist.centerPhone || selectedTherapist.phone}
+                        </a>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Interactive Map Centered on the Center/Clinic */}
+                  <div style={{
+                    marginBottom: '16px',
+                    borderRadius: 'var(--radius-md)',
+                    overflow: 'hidden',
+                    border: '1px solid var(--border-hairline)',
+                    boxShadow: 'var(--shadow-sm)'
+                  }}>
+                    <div style={{
+                      padding: '8px 12px',
+                      backgroundColor: 'var(--bg-secondary)',
+                      borderBottom: '1px solid var(--border-hairline)',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center'
+                    }}>
+                      <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <MapPin size={13} color="var(--accent-gold)" />
+                        SANCTUARY CLINIC PINPOINT LOCATION
+                      </div>
+                      <span style={{
+                        fontSize: '9px',
+                        fontWeight: 700,
+                        backgroundColor: 'var(--status-success)',
+                        color: '#FFFFFF',
+                        padding: '2px 7px',
+                        borderRadius: 'var(--radius-pill)'
+                      }}>
+                        VERIFIED PREMISES
+                      </span>
+                    </div>
+
+                    <div style={{ height: '180px', position: 'relative' }}>
+                      <PamwillMap
+                        mode="picker"
+                        height="100%"
+                        pickerCoords={
+                          selectedTherapist?.centerLocation
+                            ? [selectedTherapist.centerLocation.latitude, selectedTherapist.centerLocation.longitude]
+                            : selectedTherapist?.currentLocation
+                            ? [selectedTherapist.currentLocation.latitude, selectedTherapist.currentLocation.longitude]
+                            : selectedCity === 'mumbai'
+                            ? [19.0760, 72.8777]
+                            : selectedCity === 'bengaluru'
+                            ? [12.9716, 77.5946]
+                            : [28.4595, 77.0266]
+                        }
+                      />
+                    </div>
+                  </div>
+
+                  <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '6px', display: 'block' }}>
+                    SPECIAL ARRIVAL NOTES FOR RECEPTION (OPTIONAL)
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={specialNotes}
+                    onChange={e => setSpecialNotes(e.target.value)}
+                    placeholder="e.g. Arriving 5 minutes early, requested parking spot, elevator assistance..."
+                    style={{
+                      width: '100%',
+                      padding: '12px',
+                      borderRadius: 'var(--radius-md)',
+                      border: '1px solid var(--border-hairline)',
+                      backgroundColor: 'var(--bg-surface)',
+                      fontSize: '13px',
+                      outline: 'none',
+                      marginBottom: '12px'
+                    }}
+                  />
+
+                  <div style={{
+                    padding: '12px 14px',
+                    borderRadius: 'var(--radius-md)',
+                    backgroundColor: 'var(--bg-secondary)',
+                    fontSize: '11.5px',
+                    color: 'var(--text-secondary)',
+                    lineHeight: 1.45,
+                    border: '1px solid var(--border-hairline)'
+                  }}>
+                    ✓ <strong>Zero Waiting Sanctuary Guarantee:</strong> Your private suite, sanitized linens, and heated oils will be prepared prior to your scheduled arrival.
+                  </div>
+                </div>
+              ) : (
+                /* AT-HOME SERVICE LOCATION (Client's residence/hotel) */
+                <div>
+                  <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '8px', display: 'block' }}>
+                    LOCATION TYPE
+                  </label>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px', marginBottom: '18px' }}>
                 {(['Home', 'Hotel', 'Office', 'Spa Partner'] as const).map(loc => (
                   <button
@@ -1521,6 +1865,8 @@ export const BookingFlowModal: React.FC<BookingFlowModalProps> = ({
               />
             </div>
           )}
+        </div>
+      )}
 
           {/* ================= STEP 6: ADD-ONS ================= */}
           {step === 6 && (
@@ -1659,25 +2005,45 @@ export const BookingFlowModal: React.FC<BookingFlowModalProps> = ({
                       <span>•</span>
                       <span>📅 {selectedDate} at {selectedTime}</span>
                     </div>
-                    <div style={{ marginTop: '6px', fontSize: '11px', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <MapPin size={12} color="var(--accent-gold)" />
-                      <span>{locationType}: {address.length > 35 ? address.substring(0, 35) + '...' : address}</span>
-                      {liveLocation && (
+                    {serviceMode === 'at_center' ? (
+                      <div style={{ marginTop: '6px', fontSize: '11px', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <Building2 size={12} color="var(--accent-gold)" />
+                        <span>In-Clinic: {selectedTherapist?.centerName ? `${selectedTherapist.centerName} • ` : ''}{selectedTherapist?.centerAddress || address}</span>
                         <span style={{ 
                           fontSize: '9px', 
                           fontWeight: 700, 
-                          color: 'var(--status-success)', 
-                          backgroundColor: 'var(--status-success-bg)', 
+                          color: 'var(--accent-gold-hover)', 
+                          backgroundColor: 'var(--accent-gold-light)', 
                           padding: '1px 5px', 
                           borderRadius: 'var(--radius-pill)',
                           display: 'inline-flex',
                           alignItems: 'center',
                           gap: '2px'
                         }}>
-                          🛰️ Live GPS Attached
+                          🏛️ In-Center Visit
                         </span>
-                      )}
-                    </div>
+                      </div>
+                    ) : (
+                      <div style={{ marginTop: '6px', fontSize: '11px', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <MapPin size={12} color="var(--accent-gold)" />
+                        <span>{locationType}: {address.length > 35 ? address.substring(0, 35) + '...' : address}</span>
+                        {liveLocation && (
+                          <span style={{ 
+                            fontSize: '9px', 
+                            fontWeight: 700, 
+                            color: 'var(--status-success)', 
+                            backgroundColor: 'var(--status-success-bg)', 
+                            padding: '1px 5px', 
+                            borderRadius: 'var(--radius-pill)',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '2px'
+                          }}>
+                            🛰️ Live GPS Attached
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </div>
                   <span style={{ fontSize: '18px', fontWeight: 700, color: 'var(--text-primary)' }}>
                     ₹{basePrice}

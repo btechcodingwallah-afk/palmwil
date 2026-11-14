@@ -81,7 +81,11 @@ export const INITIAL_THERAPISTS: Therapist[] = [
       longitude: 77.0850,
       area: "DLF Cyber City, Gurugram"
     },
-    serviceRadiusKm: 10
+    serviceRadiusKm: 10,
+    serviceMode: "both",
+    centerName: "Pamwill Sanctuary Spa Pavilion",
+    centerAddress: "Tower B, Level 3, Cyber Hub, DLF Cyber City, Gurugram 122002",
+    centerPhone: "+91 98765 43210"
   },
   {
     id: "ther-pb-1",
@@ -113,7 +117,8 @@ export const INITIAL_THERAPISTS: Therapist[] = [
       longitude: 75.6995,
       area: "Civil Lines & Model Town, Jalandhar / Kapurthala"
     },
-    serviceRadiusKm: 15
+    serviceRadiusKm: 15,
+    serviceMode: "at_home"
   },
   {
     id: "ther-pb-2",
@@ -145,7 +150,11 @@ export const INITIAL_THERAPISTS: Therapist[] = [
       longitude: 75.7010,
       area: "Model Town & Urban Estate, Jalandhar / Kapurthala"
     },
-    serviceRadiusKm: 15
+    serviceRadiusKm: 15,
+    serviceMode: "both",
+    centerName: "Dr. Harpreet Spine & Physio Clinic",
+    centerAddress: "Suite 204, 2nd Floor, Model Town Market, Jalandhar, Punjab 144003",
+    centerPhone: "+91 98722 66778"
   },
   {
     id: "ther-doc-1",
@@ -177,7 +186,11 @@ export const INITIAL_THERAPISTS: Therapist[] = [
       longitude: 77.0945,
       area: "DLF Phase 5, Golf Course Road, Gurugram"
     },
-    serviceRadiusKm: 10
+    serviceRadiusKm: 10,
+    serviceMode: "both",
+    centerName: "Iyer Advanced Physiotherapy & Rehabilitation Center",
+    centerAddress: "SCO 18, Ground Floor, Golf Course Road, DLF Phase 5, Gurugram 122002",
+    centerPhone: "+91 98111 22334"
   },
   {
     id: "ther-blr-1",
@@ -209,7 +222,11 @@ export const INITIAL_THERAPISTS: Therapist[] = [
       longitude: 77.6408,
       area: "100 Feet Road, Indiranagar, Bengaluru"
     },
-    serviceRadiusKm: 10
+    serviceRadiusKm: 10,
+    serviceMode: "both",
+    centerName: "AyurVeda Sanctuary & Panchakarma Studio",
+    centerAddress: "Plot 412, 100 Feet Road, HAL 2nd Stage, Indiranagar, Bengaluru 560038",
+    centerPhone: "+91 97400 55667"
   },
   {
     id: "ther-blr-2",
@@ -241,7 +258,8 @@ export const INITIAL_THERAPISTS: Therapist[] = [
       longitude: 77.6245,
       area: "5th Block, Koramangala, Bengaluru"
     },
-    serviceRadiusKm: 10
+    serviceRadiusKm: 10,
+    serviceMode: "at_home"
   },
   {
     id: "ther-far-1",
@@ -272,7 +290,11 @@ export const INITIAL_THERAPISTS: Therapist[] = [
       longitude: 77.5400,
       area: "Pari Chowk, Greater Noida (>35km from Gurugram)"
     },
-    serviceRadiusKm: 10
+    serviceRadiusKm: 10,
+    serviceMode: "at_center",
+    centerName: "Verma Holistic Therapy Lounge",
+    centerAddress: "Shop 12, Commercial Plaza, Pari Chowk, Greater Noida 201310",
+    centerPhone: "+91 95555 77889"
   }
 ];
 

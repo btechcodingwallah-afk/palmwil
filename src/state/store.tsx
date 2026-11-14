@@ -1254,6 +1254,8 @@ export const PamwillProvider: React.FC<{ children: React.ReactNode }> = ({ child
       ? therapists.find(t => t.id === bookingData.therapistId)
       : therapists.find(t => t.status === 'Approved' && t.isOnline);
 
+    const isCenterBooking = bookingData.serviceMode === 'at_center';
+
     const newBooking: Booking = {
       ...bookingData,
       id: newId,
@@ -1262,10 +1264,22 @@ export const PamwillProvider: React.FC<{ children: React.ReactNode }> = ({ child
       therapistPhoto: chosenTherapist?.photoUrl,
       therapistRating: chosenTherapist?.rating,
       therapistPhone: chosenTherapist?.phone,
+      serviceMode: bookingData.serviceMode || 'at_home',
+      centerName: bookingData.centerName || chosenTherapist?.centerName,
+      centerAddress: bookingData.centerAddress || chosenTherapist?.centerAddress,
+      centerPhone: bookingData.centerPhone || chosenTherapist?.centerPhone,
+      centerLocation: bookingData.centerLocation || chosenTherapist?.centerLocation || (chosenTherapist?.currentLocation ? {
+        latitude: chosenTherapist.currentLocation.latitude,
+        longitude: chosenTherapist.currentLocation.longitude,
+        area: chosenTherapist.currentLocation.area
+      } : undefined),
+      address: isCenterBooking && (bookingData.centerAddress || chosenTherapist?.centerAddress)
+        ? (bookingData.centerAddress || chosenTherapist?.centerAddress || bookingData.address)
+        : bookingData.address,
       platformCommission: commission,
       therapistPayout: payout,
       createdAt: new Date().toISOString(),
-      etaMinutes: 22,
+      etaMinutes: isCenterBooking ? 0 : 22,
       sosTriggered: false
     };
 

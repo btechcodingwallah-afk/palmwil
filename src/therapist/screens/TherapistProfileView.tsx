@@ -278,9 +278,24 @@ export const TherapistProfileView: React.FC = () => {
               }}>
                 {currentTherapist?.serviceRadiusKm || 10} KM GOOGLE MAPS ZONE ACTIVE
               </span>
+              <span style={{
+                backgroundColor: currentTherapist?.serviceMode === 'at_center' ? '#FEF3C7' : currentTherapist?.serviceMode === 'at_home' ? '#EFF6FF' : '#F3E8FF',
+                color: currentTherapist?.serviceMode === 'at_center' ? '#B45309' : currentTherapist?.serviceMode === 'at_home' ? '#2563EB' : '#7E22CE',
+                fontSize: '10px',
+                fontWeight: 800,
+                padding: '2px 8px',
+                borderRadius: '8px',
+                letterSpacing: '0.4px'
+              }}>
+                {currentTherapist?.serviceMode === 'at_center' ? '🏛️ IN-CLINIC VISITS ONLY' : currentTherapist?.serviceMode === 'at_home' ? '🏠 DOORSTEP VISITS ONLY' : '🌟 HYBRID: CLINIC & HOME'}
+              </span>
             </div>
             <div style={{ fontSize: '12px', color: '#6B6259', marginTop: '2px' }}>
-              Only clients within {currentTherapist?.serviceRadiusKm || 10} km of your base coordinates can view and book your sanctuary sessions.
+              {currentTherapist?.centerAddress ? (
+                <span><strong>Clinic:</strong> {currentTherapist.centerName ? `${currentTherapist.centerName} — ` : ''}{currentTherapist.centerAddress}</span>
+              ) : (
+                `Only clients within ${currentTherapist?.serviceRadiusKm || 10} km of your base coordinates can view and book your sanctuary sessions.`
+              )}
             </div>
           </div>
         </div>
