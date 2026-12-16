@@ -3,6 +3,8 @@ import {
   getAuth, 
   GoogleAuthProvider, 
   signInWithPopup, 
+  signInWithRedirect,
+  getRedirectResult,
   signOut as firebaseSignOut, 
   onAuthStateChanged,
   User as FirebaseUser
@@ -30,11 +32,26 @@ googleProvider.setCustomParameters({
   prompt: 'select_account'
 });
 
+// Process any pending redirect login result when returning from Google OAuth in WebView
+if (typeof window !== 'undefined') {
+  getRedirectResult(auth).catch(() => {});
+}
+
 /**
- * Sign in with Google Popup using Firebase
+ * Sign in with Google using Firebase.
+ * Uses signInWithRedirect inside embedded mobile WebViews to avoid popup window.opener issues.
  */
 export async function firebaseSignInWithGoogle(): Promise<{ user: FirebaseUser | null; error: any }> {
   try {
+    const isEmbeddedWebView =
+      typeof window !== 'undefined' &&
+      Boolean((window as any).__PAMWILL_NATIVE_APP__);
+
+    if (isEmbeddedWebView) {
+      await signInWithRedirect(auth, googleProvider);
+      return { user: auth.currentUser, error: null };
+    }
+
     const result = await signInWithPopup(auth, googleProvider);
     return { user: result.user, error: null };
   } catch (error: any) {

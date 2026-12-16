@@ -17,12 +17,25 @@ export const TherapistDashboardView: React.FC<TherapistDashboardViewProps> = ({
 }) => {
   const { 
     currentTherapist, 
+    pendingGoogleUser,
     toggleTherapistOnline, 
     bookings,
     payoutRequests,
     requestPayout,
     setTherapistSubRoute
   } = usePamwill();
+
+  const isMatchingGoogleUser = Boolean(
+    pendingGoogleUser?.email &&
+    currentTherapist.email &&
+    pendingGoogleUser.email.toLowerCase() === currentTherapist.email.toLowerCase()
+  );
+  const resolvedPhotoUrl =
+    (currentTherapist.photoUrl && !currentTherapist.photoUrl.includes('images.unsplash.com')
+      ? currentTherapist.photoUrl
+      : '') ||
+    (isMatchingGoogleUser ? pendingGoogleUser?.photoUrl : '') ||
+    `https://ui-avatars.com/api/?name=${encodeURIComponent(currentTherapist.fullName || 'Partner')}&background=A9812F&color=fff`;
 
   const [withdrawModalOpen, setWithdrawModalOpen] = useState(false);
   const [withdrawAmount, setWithdrawAmount] = useState<string>('');
@@ -121,7 +134,7 @@ export const TherapistDashboardView: React.FC<TherapistDashboardViewProps> = ({
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           <img
-            src={currentTherapist.photoUrl}
+            src={resolvedPhotoUrl}
             alt={currentTherapist.fullName}
             style={{ width: '44px', height: '44px', borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--accent-gold)' }}
           />

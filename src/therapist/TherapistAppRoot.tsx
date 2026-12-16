@@ -14,7 +14,6 @@ import { TherapistProfileView } from './screens/TherapistProfileView';
 import { TherapistEditProfileView } from './screens/TherapistEditProfileView';
 import { DailyGoalGameView } from './screens/DailyGoalGameView';
 import { TherapistBottomNav } from './components/TherapistBottomNav';
-import { TherapistChatView } from './screens/TherapistChatView';
 import { TherapistRegisterModal } from './screens/TherapistRegisterModal';
 import { PartnerDiscoveryView } from './screens/PartnerDiscoveryView';
 import { PartnerBookingsPreviewView } from './screens/PartnerBookingsPreviewView';
@@ -127,10 +126,6 @@ export const TherapistAppRoot: React.FC = () => {
             />
           ) : therapistSubRoute === 'earnings' ? (
             <TherapistEarningsView />
-          ) : therapistSubRoute === 'chat' ? (
-            <div style={{ maxWidth: '960px', margin: '16px auto', height: 'calc(100vh - 175px)', padding: '0 16px' }}>
-              <TherapistChatView />
-            </div>
           ) : therapistSubRoute === 'profile' ? (
             <TherapistProfileView />
           ) : (

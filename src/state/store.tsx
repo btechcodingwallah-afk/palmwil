@@ -436,14 +436,21 @@ export const PamwillProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [activeTherapistTab, setActiveTherapistTab] = useState<'dashboard' | 'bookings' | 'earnings' | 'chat' | 'profile'>('dashboard');
 
   const [therapists, setTherapists] = useState<Therapist[]>(() => {
+    const LEGACY_MOCK_THERAPIST_IDS = new Set([
+      'ther-1793003027409',
+      'ther-pb-1',
+      'ther-pb-2',
+      'ther-doc-1',
+      'ther-blr-1',
+      'ther-blr-2',
+      'ther-far-1'
+    ]);
     const saved = localStorage.getItem('pamwill_therapists');
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          const existingIds = new Set(parsed.map((t: Therapist) => t.id));
-          const missingInitial = INITIAL_THERAPISTS.filter(it => !existingIds.has(it.id));
-          return [...parsed, ...missingInitial];
+        if (Array.isArray(parsed)) {
+          return parsed.filter((t: Therapist) => !LEGACY_MOCK_THERAPIST_IDS.has(t.id));
         }
       } catch {}
     }
@@ -1136,13 +1143,56 @@ export const PamwillProvider: React.FC<{ children: React.ReactNode }> = ({ child
     localStorage.setItem('pamwill_services', JSON.stringify(services));
   }, [services]);
 
-  const currentTherapist = useMemo(() => {
+  const currentTherapist = useMemo((): Therapist => {
     if (currentTherapistId) {
       const found = therapists.find(t => t.id === currentTherapistId);
       if (found) return found;
     }
-    return therapists.find(t => t.status === 'Approved') || therapists[0] || INITIAL_THERAPISTS[0];
+    return (
+      therapists.find(t => t.status === 'Approved') ||
+      therapists[0] || {
+        id: '',
+        fullName: 'PamWill Partner',
+        photoUrl: '',
+        phone: '',
+        email: '',
+        status: 'Pending',
+        role: 'spa_therapist',
+        gender: 'Other',
+        rating: 0,
+        reviewCount: 0,
+        completedJobs: 0,
+        experienceYears: 0,
+        languages: [],
+        availableCities: [],
+        workingHours: '09:00 AM - 08:00 PM',
+        isOnline: false,
+        walletBalance: 0,
+        certifications: [],
+        documents: [],
+        serviceRadiusKm: 10,
+        serviceMode: 'at_home'
+      }
+    );
   }, [therapists, currentTherapistId]);
+
+  // Replace stock/empty therapist photo with the user's real Google photo when signed in with Google
+  useEffect(() => {
+    if (!isTherapistLoggedIn || !pendingGoogleUser?.email || !currentTherapist?.id) return;
+    if (currentTherapist.email?.toLowerCase() !== pendingGoogleUser.email.toLowerCase()) return;
+    const hasStockOrEmptyPhoto = !currentTherapist.photoUrl || currentTherapist.photoUrl.includes('images.unsplash.com');
+    if (pendingGoogleUser.photoUrl && hasStockOrEmptyPhoto) {
+      setTherapists(prev => prev.map(t =>
+        t.id === currentTherapist.id
+          ? {
+              ...t,
+              photoUrl: pendingGoogleUser.photoUrl,
+              ...(pendingGoogleUser.name && !t.fullName ? { fullName: pendingGoogleUser.name } : {})
+            }
+          : t
+      ));
+    }
+  }, [isTherapistLoggedIn, pendingGoogleUser, currentTherapist?.id, currentTherapist?.email, currentTherapist?.photoUrl, currentTherapist?.fullName]);
 
   const getBookingMessages = useCallback((bookingId: string): ChatMessage[] => {
     if (chatMessages[bookingId] && chatMessages[bookingId].length > 0) {

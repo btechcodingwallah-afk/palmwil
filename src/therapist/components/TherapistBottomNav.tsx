@@ -1,6 +1,6 @@
 import React from 'react';
 import { 
-  LayoutDashboard, Calendar, User, MessageSquare, IndianRupee, HelpCircle, Sparkles 
+  LayoutDashboard, Calendar, User, IndianRupee, HelpCircle, Sparkles 
 } from 'lucide-react';
 import { usePamwill } from '../../state/store';
 
@@ -23,7 +23,7 @@ export const TherapistBottomNav: React.FC = () => {
   const navItems = isApproved ? [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'bookings', label: 'Active Jobs', icon: Calendar, badge: activeJobsCount > 0 ? activeJobsCount : undefined },
-    { id: 'chat', label: 'Patient Chat', icon: MessageSquare },
+    { id: 'earnings', label: 'Earnings', icon: IndianRupee },
     { id: 'profile', label: 'Profile', icon: User }
   ] : [
     { id: 'dashboard', label: 'Perks & Radar', icon: Sparkles },

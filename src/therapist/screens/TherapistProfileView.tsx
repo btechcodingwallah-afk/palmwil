@@ -14,12 +14,25 @@ import { reverseGeocodeCoords } from '../../services/googleMaps';
 export const TherapistProfileView: React.FC = () => {
   const { 
     currentTherapist, 
+    pendingGoogleUser,
     updateTherapistProfile, 
     dailyGoalCount, 
     setTherapistSubRoute, 
     logoutTherapist,
     setCurrentRole
   } = usePamwill();
+
+  const isMatchingGoogleUser = Boolean(
+    pendingGoogleUser?.email &&
+    currentTherapist?.email &&
+    pendingGoogleUser.email.toLowerCase() === currentTherapist.email.toLowerCase()
+  );
+  const resolvedPhotoUrl =
+    (currentTherapist?.photoUrl && !currentTherapist.photoUrl.includes('images.unsplash.com')
+      ? currentTherapist.photoUrl
+      : '') ||
+    (isMatchingGoogleUser ? pendingGoogleUser?.photoUrl : '') ||
+    `https://ui-avatars.com/api/?name=${encodeURIComponent(currentTherapist?.fullName || 'Partner')}&background=A9812F&color=fff`;
 
   // Modals state
   const [editModalOpen, setEditModalOpen] = useState(false);
@@ -348,7 +361,7 @@ export const TherapistProfileView: React.FC = () => {
               <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '18px' }}>
                 <div style={{ position: 'relative' }}>
                   <img
-                    src={currentTherapist?.photoUrl || 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=150&q=80'}
+                    src={resolvedPhotoUrl}
                     alt={currentTherapist?.fullName}
                     style={{
                       width: '68px',

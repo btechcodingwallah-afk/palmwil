@@ -37,6 +37,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     currentRole,
     setCurrentRole, 
     registerTherapist,
+    updateTherapistProfile,
     loginTherapist,
     setIsTherapistLoggedIn,
     authTargetRole,
@@ -90,7 +91,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   // ================= THERAPIST ONBOARDING STATE =================
   const [therapistStep, setTherapistStep] = useState(1);
   const [tFullName, setTFullName] = useState('');
-  const [tPhotoUrl, setTPhotoUrl] = useState('https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=400&q=80');
+  const [tPhotoUrl, setTPhotoUrl] = useState('');
   const [tPhone, setTPhone] = useState('');
   const [tEmail, setTEmail] = useState('');
   const [tGender, setTGender] = useState<'Female' | 'Male'>('Female');
@@ -258,6 +259,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
           if (therapistAuthTab === 'signin') {
             if (existingT) {
+              const googleUpdates: Partial<Therapist> = {};
+              if (fbUser.displayName) googleUpdates.fullName = fbUser.displayName;
+              if (fbUser.photoURL) googleUpdates.photoUrl = fbUser.photoURL;
+              if (Object.keys(googleUpdates).length > 0) {
+                updateTherapistProfile(existingT.id, googleUpdates);
+              }
               loginTherapist(existingT.id);
               if (typeof window !== 'undefined') {
                 localStorage.setItem('pamwill_current_therapist_id', existingT.id);
@@ -276,7 +283,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           } else {
             // Therapist Sign Up
             if (existingT) {
-              // Already exists! Sign them in directly
+              // Already exists! Sync Google identity & sign them in directly
+              const googleUpdates: Partial<Therapist> = {};
+              if (fbUser.displayName) googleUpdates.fullName = fbUser.displayName;
+              if (fbUser.photoURL) googleUpdates.photoUrl = fbUser.photoURL;
+              if (Object.keys(googleUpdates).length > 0) {
+                updateTherapistProfile(existingT.id, googleUpdates);
+              }
               loginTherapist(existingT.id);
               if (typeof window !== 'undefined') {
                 localStorage.setItem('pamwill_current_therapist_id', existingT.id);
@@ -502,7 +515,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     const newTherapist: Therapist = {
       id: newId,
       fullName: chosenName,
-      photoUrl: tPhotoUrl || (isSpa ? 'https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=400&q=80' : 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=400&q=80'),
+      photoUrl: (tPhotoUrl && !tPhotoUrl.includes('images.unsplash.com') ? tPhotoUrl : '') || pendingGoogleUser?.photoUrl || '',
       phone: tPhone.startsWith('+91') ? tPhone : `+91 ${tPhone}`,
       email: tEmail,
       status: 'Under Review',

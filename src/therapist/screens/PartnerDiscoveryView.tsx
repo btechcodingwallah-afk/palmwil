@@ -60,37 +60,6 @@ export const PartnerDiscoveryView: React.FC<PartnerDiscoveryViewProps> = ({ onOp
   const projectedMonthlyIncome = dailySessions * workingDays * netPerSession;
   const projectedWeeklyIncome = Math.round(dailySessions * 6 * netPerSession);
 
-  // Mock Live Job Radar
-  const liveSampleJobs = [
-    {
-      id: 'job-demo-1',
-      service: '90m Signature Deep Tissue & Hot Stone',
-      location: 'DLF Phase 5, Golf Course Rd',
-      distance: '3.4 km away',
-      payout: '₹2,450',
-      timing: 'Today, 03:30 PM',
-      clientRating: '5.0 ★ VIP Patron'
-    },
-    {
-      id: 'job-demo-2',
-      service: '120m Luxury Couple Abhyanga Ritual',
-      location: 'Koramangala 4th Block',
-      distance: '4.8 km away',
-      payout: '₹4,100',
-      timing: 'Today, 05:00 PM',
-      clientRating: '4.9 ★ Gold Member'
-    },
-    {
-      id: 'job-demo-3',
-      service: '60m Clinical Spinal Decompression (Physio)',
-      location: 'Indiranagar 100 Feet Rd',
-      distance: '2.1 km away',
-      payout: '₹1,890',
-      timing: 'Today, 06:15 PM',
-      clientRating: '4.9 ★ Verified Client'
-    }
-  ];
-
   // Comprehensive Partner FAQs
   const partnerFaqs = [
     {
@@ -441,7 +410,7 @@ export const PartnerDiscoveryView: React.FC<PartnerDiscoveryViewProps> = ({ onOp
         </div>
       </section>
 
-      {/* 2. LIVE JOB OPPORTUNITY RADAR (SIMULATED PREVIEW) */}
+      {/* 2. LIVE JOB RADAR STATUS */}
       <section style={{
         backgroundColor: 'var(--bg-surface)',
         borderRadius: '20px',
@@ -454,8 +423,7 @@ export const PartnerDiscoveryView: React.FC<PartnerDiscoveryViewProps> = ({ onOp
           justifyContent: 'space-between',
           alignItems: 'center',
           flexWrap: 'wrap',
-          gap: '12px',
-          marginBottom: '18px'
+          gap: '12px'
         }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -463,116 +431,38 @@ export const PartnerDiscoveryView: React.FC<PartnerDiscoveryViewProps> = ({ onOp
                 width: '10px',
                 height: '10px',
                 borderRadius: '50%',
-                backgroundColor: 'var(--status-success)',
+                backgroundColor: isUnderReview ? 'var(--accent-gold)' : 'var(--status-success)',
                 display: 'inline-block',
-                boxShadow: '0 0 12px rgba(76, 175, 80, 0.8)'
+                boxShadow: isUnderReview ? '0 0 10px rgba(169, 129, 47, 0.5)' : '0 0 12px rgba(76, 175, 80, 0.8)'
               }} />
               <h2 style={{ fontSize: '18px', fontWeight: 700, margin: 0 }}>
-                Live Available Assignments in Your Metro
+                Live Assignment Radar
               </h2>
             </div>
-            <p style={{ fontSize: '12px', color: 'var(--text-secondary)', margin: '4px 0 0 0' }}>
-              Sample real-time client booking requests dispatched to verified Pamwill practitioners.
+            <p style={{ fontSize: '13px', color: 'var(--text-secondary)', margin: '6px 0 0 0', lineHeight: 1.5 }}>
+              {isUnderReview
+                ? 'Live client booking requests will appear in your dashboard radar as soon as PamWill Compliance approves your KYC and credentials.'
+                : 'Register and complete KYC verification to start receiving real-time client booking requests within your chosen service radius.'}
             </p>
           </div>
 
-          <div style={{
-            fontSize: '11px',
-            fontWeight: 700,
-            color: 'var(--accent-gold)',
-            backgroundColor: 'var(--accent-gold-light)',
-            padding: '5px 12px',
-            borderRadius: 'var(--radius-pill)',
-            border: '1px solid rgba(212, 163, 89, 0.3)'
-          }}>
-            ⚡ High-Demand Peak Hours
-          </div>
-        </div>
-
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-          gap: '14px'
-        }}>
-          {liveSampleJobs.map(job => (
-            <div
-              key={job.id}
-              style={{
-                backgroundColor: 'var(--bg-secondary)',
-                borderRadius: '16px',
-                padding: '16px',
-                border: '1px solid var(--border-hairline)',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-                gap: '14px',
-                transition: 'border-color 150ms ease'
-              }}
-            >
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' }}>
-                  <span style={{
-                    fontSize: '11px',
-                    fontWeight: 700,
-                    color: 'var(--accent-gold)',
-                    backgroundColor: 'var(--accent-gold-light)',
-                    padding: '3px 8px',
-                    borderRadius: 'var(--radius-pill)'
-                  }}>
-                    {job.timing}
-                  </span>
-                  <span style={{ fontSize: '18px', fontWeight: 800, color: 'var(--text-primary)' }}>
-                    {job.payout}
-                  </span>
-                </div>
-
-                <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '6px' }}>
-                  {job.service}
-                </div>
-
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '4px' }}>
-                  <MapPin size={13} color="var(--accent-gold)" />
-                  <span>{job.location} ({job.distance})</span>
-                </div>
-
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: '#16A34A', fontWeight: 600 }}>
-                  <ShieldCheck size={13} />
-                  <span>{job.clientRating} • Pre-screened</span>
-                </div>
-              </div>
-
-              <button
-                onClick={handleOpenRegister}
-                style={{
-                  width: '100%',
-                  padding: '9px 12px',
-                  borderRadius: 'var(--radius-pill)',
-                  backgroundColor: 'var(--accent-gold-light)',
-                  border: '1px solid var(--accent-gold)',
-                  color: 'var(--accent-gold)',
-                  fontSize: '12px',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '6px',
-                  transition: 'all 120ms ease'
-                }}
-                onMouseEnter={e => {
-                  e.currentTarget.style.backgroundColor = 'var(--accent-gold)';
-                  e.currentTarget.style.color = '#15120F';
-                }}
-                onMouseLeave={e => {
-                  e.currentTarget.style.backgroundColor = 'var(--accent-gold-light)';
-                  e.currentTarget.style.color = 'var(--accent-gold)';
-                }}
-              >
-                <span>Accept Assignment Demo</span>
-                <ChevronRight size={14} />
-              </button>
-            </div>
-          ))}
+          <button
+            onClick={handleOpenRegister}
+            className="btn-gold"
+            style={{
+              padding: '10px 18px',
+              borderRadius: 'var(--radius-pill)',
+              fontSize: '13px',
+              fontWeight: 700,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              cursor: 'pointer'
+            }}
+          >
+            <span>{isUnderReview ? 'Check Verification Status' : 'Apply as Partner'}</span>
+            <ChevronRight size={15} />
+          </button>
         </div>
       </section>
 

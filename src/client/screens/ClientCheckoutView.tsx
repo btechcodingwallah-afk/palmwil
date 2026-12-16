@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { usePamwill } from '../../state/store';
 import { DeliveryAddress } from '../../types';
+import { openRazorpayCheckout } from '../../services/razorpay';
 
 export const ClientCheckoutView: React.FC = () => {
   const { 
@@ -84,7 +85,34 @@ export const ClientCheckoutView: React.FC = () => {
     setNewLandmark('');
   };
 
-  const handleConfirmOrder = () => {
+  const finalizeStoreOrder = () => {
+    if (useCoins && coinsDeduction > 0) {
+      redeemPamCoins(coinsDeduction);
+    }
+
+    placeStoreOrder({
+      items: cart.map(item => ({
+        productId: item.product.id,
+        productName: item.product.name,
+        productImage: item.product.images[0],
+        price: item.product.price,
+        quantity: item.quantity,
+        volumeOrWeight: item.product.volumeOrWeight
+      })),
+      deliveryAddress: selectedAddress,
+      paymentMethod: paymentMethod,
+      voucherCode: appliedVoucher?.code,
+      subtotal: cartTotalPrice,
+      deliveryFee,
+      discount: voucherDiscount + coinsDeduction,
+      totalAmount: grandTotal
+    });
+
+    setIsPlacing(false);
+    setClientSubRoute('orders');
+  };
+
+  const handleConfirmOrder = async () => {
     if (!selectedAddress) {
       alert('Please select or add a delivery address first.');
       return;
@@ -92,32 +120,31 @@ export const ClientCheckoutView: React.FC = () => {
 
     setIsPlacing(true);
 
-    if (useCoins && coinsDeduction > 0) {
-      redeemPamCoins(coinsDeduction);
+    if (paymentMethod === 'Razorpay' && grandTotal > 0) {
+      await openRazorpayCheckout({
+        amountInr: grandTotal,
+        description: `PamWill Store Order (${cart.length} item${cart.length === 1 ? '' : 's'})`,
+        receiptPrefix: 'pamwill_store',
+        prefill: {
+          name: selectedAddress.recipientName || user.name,
+          email: user.email,
+          contact: selectedAddress.phone || user.phone
+        },
+        onSuccess: () => {
+          finalizeStoreOrder();
+        },
+        onFailure: (message) => {
+          setIsPlacing(false);
+          alert('Payment Failed: ' + message);
+        },
+        onDismiss: () => {
+          setIsPlacing(false);
+        }
+      });
+      return;
     }
 
-    setTimeout(() => {
-      placeStoreOrder({
-        items: cart.map(item => ({
-          productId: item.product.id,
-          productName: item.product.name,
-          productImage: item.product.images[0],
-          price: item.product.price,
-          quantity: item.quantity,
-          volumeOrWeight: item.product.volumeOrWeight
-        })),
-        deliveryAddress: selectedAddress,
-        paymentMethod: paymentMethod,
-        voucherCode: appliedVoucher?.code,
-        subtotal: cartTotalPrice,
-        deliveryFee,
-        discount: voucherDiscount + coinsDeduction,
-        totalAmount: grandTotal
-      });
-
-      setIsPlacing(false);
-      setClientSubRoute('orders');
-    }, 1200);
+    finalizeStoreOrder();
   };
 
   return (

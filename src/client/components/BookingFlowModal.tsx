@@ -11,6 +11,7 @@ import { usePamwill } from '../../state/store';
 import { INDIAN_CITIES } from '../../data/indianCities';
 import { PamwillMap } from '../../components/map/PamwillMap';
 import { calculateDistanceKm, reverseGeocodeCoords } from '../../services/googleMaps';
+import { openRazorpayCheckout } from '../../services/razorpay';
 
 interface BookingFlowModalProps {
   initialService?: MassageService;
@@ -345,17 +346,6 @@ export const BookingFlowModal: React.FC<BookingFlowModalProps> = ({
     }
   }, [step, selectedCity, liveLocation, serviceMode]);
 
-  // Load Razorpay Checkout Script
-  const loadRazorpayScript = () => {
-    return new Promise((resolve) => {
-      const script = document.createElement('script');
-      script.src = 'https://checkout.razorpay.com/v1/checkout.js';
-      script.onload = () => resolve(true);
-      script.onerror = () => resolve(false);
-      document.body.appendChild(script);
-    });
-  };
-
   const handleConfirmAndPay = async () => {
     if (!isClientLoggedIn) {
       setAwaitingAuthForFinalStep(true);
@@ -419,87 +409,26 @@ export const BookingFlowModal: React.FC<BookingFlowModalProps> = ({
       return;
     }
 
-    // Razorpay Integration with provided Key
-    const scriptLoaded = await loadRazorpayScript();
-    if (scriptLoaded && (window as any).Razorpay) {
-      try {
-        const isOneRupeeMode = import.meta.env.VITE_RAZORPAY_TEST_ONE_RUPEE === 'true';
-        const razorpayKey = import.meta.env.VITE_RAZORPAY_KEY_ID || "rzp_test_TZuTtftGefqijX";
-        // When VITE_RAZORPAY_TEST_ONE_RUPEE is true: sends ₹1 (100 paise) to Razorpay while UI displays normal pricing
-        const checkoutAmountPaise = isOneRupeeMode ? 100 : Math.round(finalTotal * 100);
-
-        // Step 1: Create a Razorpay Order via server-side API (required for payments to process)
-        let orderId: string | undefined;
-        try {
-          const orderRes = await fetch('/api/create-razorpay-order', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              amount: checkoutAmountPaise,
-              currency: 'INR',
-              receipt: `pamwill_${Date.now()}`,
-            }),
-          });
-          const orderData = await orderRes.json();
-          if (orderRes.ok && orderData.id) {
-            orderId = orderData.id;
-          } else {
-            console.warn('Razorpay order creation fallback:', orderData);
-          }
-        } catch (orderErr) {
-          console.warn('Razorpay server order creation skipped:', orderErr);
-        }
-
-        // Step 2: Open Razorpay Checkout with the order_id
-        const options: Record<string, any> = {
-          key: razorpayKey,
-          amount: checkoutAmountPaise,
-          currency: "INR",
-          name: "PamWill Luxury Wellness",
-          description: isOneRupeeMode
-            ? `${selectedService.name} (${durationMin} min) • ₹1 Test Mode (Normal: ₹${finalTotal})`
-            : `${selectedService.name} (${durationMin} min)`,
-          image: "/assets/pamwill-icon.png",
-          handler: function (response: any) {
-            completeOrder(response.razorpay_payment_id);
-          },
-          prefill: {
-            name: user.name,
-            email: user.email,
-            contact: user.phone
-          },
-          theme: {
-            color: "#A9812F" // PamWill Antique Gold
-          },
-          modal: {
-            ondismiss: function () {
-              setIsProcessing(false);
-            }
-          }
-        };
-
-        // Attach order_id if the server successfully created one
-        if (orderId) {
-          options.order_id = orderId;
-        }
-
-        const rzp = new (window as any).Razorpay(options);
-        rzp.on('payment.failed', function (resp: any) {
-          setIsProcessing(false);
-          alert('Payment Failed: ' + (resp?.error?.description || 'Gateway error.'));
-        });
-        rzp.open();
-        return;
-      } catch (err) {
-        console.warn('Razorpay checkout error, auto-completing order in test/safe mode:', err);
-        completeOrder('OFFLINE_ORDER_' + Date.now());
-        return;
+    await openRazorpayCheckout({
+      amountInr: finalTotal,
+      description: `${selectedService.name} (${durationMin} min)`,
+      receiptPrefix: 'pamwill_booking',
+      prefill: {
+        name: user.name,
+        email: user.email,
+        contact: user.phone
+      },
+      onSuccess: (paymentId) => {
+        completeOrder(paymentId);
+      },
+      onFailure: (message) => {
+        setIsProcessing(false);
+        alert('Payment Failed: ' + message);
+      },
+      onDismiss: () => {
+        setIsProcessing(false);
       }
-    } else {
-      console.warn('Razorpay gateway script not loaded, auto-completing order for seamless test mode');
-      setTimeout(() => completeOrder('DIRECT_TEST_' + Date.now()), 500);
-      return;
-    }
+    });
   };
 
   const timeSlots = [

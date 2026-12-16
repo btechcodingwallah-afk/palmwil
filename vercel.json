@@ -48,7 +48,7 @@
       "destination": "/apks/palwill-therapist.apk"
     },
     {
-      "source": "/((?!assets/|apks/|therapist_resources/|.*\\..*).*)",
+      "source": "/((?!api/|assets/|apks/|therapist_resources/|.*\\..*).*)",
       "destination": "/index.html"
     }
   ]
